@@ -120,6 +120,7 @@ function FieldError({ id, message }: Readonly<{ id: string; message?: string }>)
 export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "portal" | "docs" }>) {
   const [loading, setLoading] = useState(mode !== "docs");
   const [authTab, setAuthTab] = useState<"login" | "register">("login");
+  const [registerStep, setRegisterStep] = useState<1 | 2>(1);
   const [developer, setDeveloper] = useState<DeveloperAccount | null>(null);
   const [keys, setKeys] = useState<DeveloperAPIKeyItem[]>([]);
   const [maxActiveKeys, setMaxActiveKeys] = useState(1);
@@ -258,12 +259,9 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
     });
   };
 
-  const handleAuthSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setErrorMsg(null);
-
+  const validateRegisterStepOne = (): Record<string, string> => {
     const nextErrors: Record<string, string> = {};
-    if (authTab === "register" && displayName.trim().length < 2) {
+    if (displayName.trim().length < 2) {
       nextErrors.displayName = "Ingresá tu nombre o equipo (mínimo 2 caracteres).";
     }
     if (!email.trim()) {
@@ -273,16 +271,52 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
     }
     if (!password) {
       nextErrors.password = "Ingresá tu contraseña.";
-    } else if (authTab === "register" && !allPasswordChecksMet) {
+    } else if (!allPasswordChecksMet) {
       nextErrors.password = "La contraseña debe cumplir todos los requisitos de seguridad.";
     }
+    if (!confirmPassword) {
+      nextErrors.confirmPassword = "Confirmá tu contraseña.";
+    } else if (confirmPassword !== password) {
+      nextErrors.confirmPassword = "Las contraseñas no coinciden.";
+    }
+    return nextErrors;
+  };
 
-    if (authTab === "register") {
-      if (!confirmPassword) {
-        nextErrors.confirmPassword = "Confirmá tu contraseña.";
-      } else if (confirmPassword !== password) {
-        nextErrors.confirmPassword = "Las contraseñas no coinciden.";
+  const focusFirstFieldError = (nextErrors: Record<string, string>) => {
+    const focusOrder: ReadonlyArray<[string, string]> = [
+      ["displayName", "dev-name"],
+      ["email", "dev-email"],
+      ["password", "dev-password"],
+      ["confirmPassword", "dev-confirm-password"],
+      ["organization", "dev-organization"],
+      ["intendedUse", "dev-intended-use"],
+      ["acceptedTerms", "dev-accept-terms"],
+    ];
+    const firstMatch = focusOrder.find(([key]) => key in nextErrors);
+    if (firstMatch) {
+      document.getElementById(firstMatch[1])?.focus();
+    }
+  };
+
+  const handleAuthSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMsg(null);
+
+    if (authTab === "register" && registerStep === 1) {
+      const stepOneErrors = validateRegisterStepOne();
+      if (Object.keys(stepOneErrors).length > 0) {
+        setFieldErrors(stepOneErrors);
+        focusFirstFieldError(stepOneErrors);
+        return;
       }
+      setFieldErrors({});
+      setRegisterStep(2);
+      return;
+    }
+
+    const nextErrors: Record<string, string> = {};
+    if (authTab === "register") {
+      Object.assign(nextErrors, validateRegisterStepOne());
       if (organization.trim().length < 2) {
         nextErrors.organization = "Indicá tu organización o proyecto (mínimo 2 caracteres).";
       }
@@ -292,23 +326,20 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
       if (!acceptedTerms) {
         nextErrors.acceptedTerms = "Debés aceptar los términos de uso para continuar.";
       }
+    } else {
+      if (!email.trim()) {
+        nextErrors.email = "Ingresá tu dirección de correo electrónico.";
+      } else if (!isValidEmailAddress(email)) {
+        nextErrors.email = "Ingresá un correo válido con formato nombre@dominio.com.";
+      }
+      if (!password) {
+        nextErrors.password = "Ingresá tu contraseña.";
+      }
     }
 
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
-      const focusOrder: ReadonlyArray<[string, string]> = [
-        ["displayName", "dev-name"],
-        ["email", "dev-email"],
-        ["password", "dev-password"],
-        ["confirmPassword", "dev-confirm-password"],
-        ["organization", "dev-organization"],
-        ["intendedUse", "dev-intended-use"],
-        ["acceptedTerms", "dev-accept-terms"],
-      ];
-      const firstMatch = focusOrder.find(([key]) => key in nextErrors);
-      if (firstMatch) {
-        document.getElementById(firstMatch[1])?.focus();
-      }
+      focusFirstFieldError(nextErrors);
       return;
     }
 
@@ -877,7 +908,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto my-auto grid w-full max-w-5xl grid-cols-1 items-center gap-8 py-4 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12"
+          className="mx-auto my-auto grid w-full max-w-5xl grid-cols-1 items-center gap-8 py-4 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-10"
         >
           <section aria-label="Resumen de la API" className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
@@ -947,6 +978,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                     setErrorMsg(null);
                     setFieldErrors({});
                     setAuthTab(tab);
+                    if (tab === "register") setRegisterStep(1);
                   }}
                   className={`min-h-[44px] rounded-lg px-3 text-xs font-bold transition-transform duration-150 active:scale-[0.98] ${
                     selected
@@ -960,12 +992,32 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             })}
           </div>
 
-          <p className="text-[11px] text-[var(--cl-muted)]">
-            <span aria-hidden="true" className="font-bold text-[var(--cl-accent)]">
-              *
-            </span>{" "}
-            Campos obligatorios
-          </p>
+          <div className="flex flex-col gap-2">
+            <p className="text-[11px] text-[var(--cl-muted)]">
+              <span aria-hidden="true" className="font-bold text-[var(--cl-accent)]">
+                *
+              </span>{" "}
+              Campos obligatorios
+            </p>
+            {authTab === "register" ? (
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-[11px] font-semibold">
+                  <span className="text-[var(--cl-text)]">Paso {registerStep} de 2</span>
+                  <span className="text-[var(--cl-muted)]">
+                    {registerStep === 1 ? "Cuenta y contraseña" : "Proyecto y verificación"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5" aria-hidden="true">
+                  <span className="h-1 rounded-full bg-[var(--cl-accent)]" />
+                  <span
+                    className={`h-1 rounded-full transition-colors duration-200 ${
+                      registerStep === 2 ? "bg-[var(--cl-accent)]" : "bg-[var(--cl-border)]/45"
+                    }`}
+                  />
+                </div>
+              </div>
+            ) : null}
+          </div>
 
           {errorMsg ? (
             <div
@@ -978,13 +1030,13 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
           ) : null}
 
           <m.form
-            key={authTab}
+            key={authTab === "register" ? `register-step-${registerStep}` : "login"}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             noValidate
             onSubmit={handleAuthSubmit}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-3.5"
           >
             {authTab === "register" ? (
               <div className="hidden" aria-hidden="true">
@@ -1001,156 +1053,179 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
               </div>
             ) : null}
 
-            <fieldset className="flex flex-col gap-4">
-              {authTab === "register" ? (
-                <legend className="mb-3 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">
-                  Cuenta y acceso
-                </legend>
-              ) : null}
-
-              {authTab === "register" ? (
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="dev-name" className="text-xs font-semibold text-[var(--cl-text)]">
-                    Nombre o equipo
-                    <RequiredMark />
-                  </label>
-                  <input
-                    id="dev-name"
-                    name="displayName"
-                    type="text"
-                    autoComplete="name"
-                    maxLength={80}
-                    placeholder="Ej. Equipo Movilidad Santa Fe"
-                    value={displayName}
-                    aria-invalid={Boolean(fieldErrors.displayName)}
-                    aria-describedby={fieldErrors.displayName ? "dev-name-error" : undefined}
-                    onChange={(e) => {
-                      setDisplayName(e.target.value);
-                      clearFieldError("displayName");
-                    }}
-                    {...registerClipboardGuard}
-                    className={`min-h-[44px] rounded-xl border bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
-                      fieldErrors.displayName ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
-                    }`}
-                  />
-                  <FieldError id="dev-name-error" message={fieldErrors.displayName} />
-                </div>
-              ) : null}
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="dev-email" className="text-xs font-semibold text-[var(--cl-text)]">
-                  Email
-                  <RequiredMark />
-                </label>
-                <input
-                  id="dev-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="nombre@organismo.gob.ar"
-                  value={email}
-                  aria-invalid={Boolean(fieldErrors.email)}
-                  aria-describedby={fieldErrors.email ? "dev-email-error" : undefined}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    clearFieldError("email");
-                  }}
-                  {...registerClipboardGuard}
-                  className={`min-h-[44px] rounded-xl border bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
-                    fieldErrors.email ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
-                  }`}
-                />
-                <FieldError id="dev-email-error" message={fieldErrors.email} />
+            {authTab === "login" || registerStep === 1 ? (
+              <fieldset className="flex flex-col gap-3.5">
                 {authTab === "register" ? (
-                  <p className="text-[11px] text-[var(--cl-muted)]">
-                    Solo correos permanentes. No se admiten dominios temporales.
-                  </p>
-                ) : null}
-              </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="dev-name" className="text-xs font-semibold text-[var(--cl-text)]">
+                        Nombre o equipo
+                        <RequiredMark />
+                      </label>
+                      <input
+                        id="dev-name"
+                        name="displayName"
+                        type="text"
+                        autoComplete="name"
+                        maxLength={80}
+                        placeholder="Ej. Equipo Movilidad Santa Fe"
+                        value={displayName}
+                        aria-invalid={Boolean(fieldErrors.displayName)}
+                        aria-describedby={fieldErrors.displayName ? "dev-name-error" : undefined}
+                        onChange={(e) => {
+                          setDisplayName(e.target.value);
+                          clearFieldError("displayName");
+                        }}
+                        {...registerClipboardGuard}
+                        className={`min-h-[44px] w-full rounded-xl border bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
+                          fieldErrors.displayName ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
+                        }`}
+                      />
+                      <FieldError id="dev-name-error" message={fieldErrors.displayName} />
+                    </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="dev-password" className="text-xs font-semibold text-[var(--cl-text)]">
-                  Contraseña
-                  <RequiredMark />
-                </label>
-                <div className="relative flex items-center">
-                  <input
-                    id="dev-password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete={authTab === "register" ? "new-password" : "current-password"}
-                    maxLength={128}
-                    placeholder={authTab === "register" ? "Mínimo 12 caracteres" : "Ingresá tu contraseña"}
-                    value={password}
-                    aria-invalid={Boolean(fieldErrors.password)}
-                    aria-describedby={fieldErrors.password ? "dev-password-error" : undefined}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      clearFieldError("password");
-                    }}
-                    {...registerClipboardGuard}
-                    className={`min-h-[44px] w-full rounded-xl border bg-[var(--cl-bg)] pl-3 pr-12 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
-                      fieldErrors.password ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                    className="absolute right-0.5 inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
-                  >
-                    {showPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
-                  </button>
-                </div>
-                <FieldError id="dev-password-error" message={fieldErrors.password} />
-              </div>
-
-              {authTab === "register" ? (
-                <>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="dev-email" className="text-xs font-semibold text-[var(--cl-text)]">
+                        Email
+                        <RequiredMark />
+                      </label>
+                      <input
+                        id="dev-email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="nombre@organismo.gob.ar"
+                        value={email}
+                        aria-invalid={Boolean(fieldErrors.email)}
+                        aria-describedby={fieldErrors.email ? "dev-email-error" : undefined}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          clearFieldError("email");
+                        }}
+                        {...registerClipboardGuard}
+                        className={`min-h-[44px] w-full rounded-xl border bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
+                          fieldErrors.email ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
+                        }`}
+                      />
+                      <FieldError id="dev-email-error" message={fieldErrors.email} />
+                      <p className="text-[11px] text-[var(--cl-muted)]">
+                        Solo correos permanentes, sin dominios temporales.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
                   <div className="flex flex-col gap-1.5">
-                    <label htmlFor="dev-confirm-password" className="text-xs font-semibold text-[var(--cl-text)]">
-                      Confirmar contraseña
+                    <label htmlFor="dev-email" className="text-xs font-semibold text-[var(--cl-text)]">
+                      Email
+                      <RequiredMark />
+                    </label>
+                    <input
+                      id="dev-email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="nombre@organismo.gob.ar"
+                      value={email}
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      aria-describedby={fieldErrors.email ? "dev-email-error" : undefined}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        clearFieldError("email");
+                      }}
+                      className={`min-h-[44px] w-full rounded-xl border bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
+                        fieldErrors.email ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
+                      }`}
+                    />
+                    <FieldError id="dev-email-error" message={fieldErrors.email} />
+                  </div>
+                )}
+
+                <div className={authTab === "register" ? "grid grid-cols-1 gap-3 sm:grid-cols-2" : "flex flex-col gap-1.5"}>
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="dev-password" className="text-xs font-semibold text-[var(--cl-text)]">
+                      Contraseña
                       <RequiredMark />
                     </label>
                     <div className="relative flex items-center">
                       <input
-                        id="dev-confirm-password"
-                        name="confirmPassword"
-                        type={showConfirmPassword ? "text" : "password"}
-                        autoComplete="new-password"
+                        id="dev-password"
+                        name="password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete={authTab === "register" ? "new-password" : "current-password"}
                         maxLength={128}
-                        placeholder="Repetí tu contraseña"
-                        value={confirmPassword}
-                        aria-invalid={Boolean(fieldErrors.confirmPassword)}
-                        aria-describedby={fieldErrors.confirmPassword ? "dev-confirm-password-error" : undefined}
+                        placeholder={authTab === "register" ? "Mínimo 12 caracteres" : "Ingresá tu contraseña"}
+                        value={password}
+                        aria-invalid={Boolean(fieldErrors.password)}
+                        aria-describedby={fieldErrors.password ? "dev-password-error" : undefined}
                         onChange={(e) => {
-                          setConfirmPassword(e.target.value);
-                          clearFieldError("confirmPassword");
+                          setPassword(e.target.value);
+                          clearFieldError("password");
                         }}
                         {...registerClipboardGuard}
                         className={`min-h-[44px] w-full rounded-xl border bg-[var(--cl-bg)] pl-3 pr-12 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
-                          fieldErrors.confirmPassword ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
+                          fieldErrors.password ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
                         }`}
                       />
                       <button
                         type="button"
-                        onClick={() => setShowConfirmPassword((v) => !v)}
-                        aria-label={showConfirmPassword ? "Ocultar confirmación" : "Mostrar confirmación"}
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                         className="absolute right-0.5 inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
                       >
-                        {showConfirmPassword ? (
-                          <EyeOff aria-hidden="true" className="h-4 w-4" />
-                        ) : (
-                          <Eye aria-hidden="true" className="h-4 w-4" />
-                        )}
+                        {showPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
                       </button>
                     </div>
-                    <FieldError id="dev-confirm-password-error" message={fieldErrors.confirmPassword} />
+                    <FieldError id="dev-password-error" message={fieldErrors.password} />
                   </div>
 
+                  {authTab === "register" ? (
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="dev-confirm-password" className="text-xs font-semibold text-[var(--cl-text)]">
+                        Confirmar contraseña
+                        <RequiredMark />
+                      </label>
+                      <div className="relative flex items-center">
+                        <input
+                          id="dev-confirm-password"
+                          name="confirmPassword"
+                          type={showConfirmPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          maxLength={128}
+                          placeholder="Repetí tu contraseña"
+                          value={confirmPassword}
+                          aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                          aria-describedby={fieldErrors.confirmPassword ? "dev-confirm-password-error" : undefined}
+                          onChange={(e) => {
+                            setConfirmPassword(e.target.value);
+                            clearFieldError("confirmPassword");
+                          }}
+                          {...registerClipboardGuard}
+                          className={`min-h-[44px] w-full rounded-xl border bg-[var(--cl-bg)] pl-3 pr-12 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
+                            fieldErrors.confirmPassword ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
+                          }`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword((v) => !v)}
+                          aria-label={showConfirmPassword ? "Ocultar confirmación" : "Mostrar confirmación"}
+                          className="absolute right-0.5 inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
+                        >
+                          {showConfirmPassword ? (
+                            <EyeOff aria-hidden="true" className="h-4 w-4" />
+                          ) : (
+                            <Eye aria-hidden="true" className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                      <FieldError id="dev-confirm-password-error" message={fieldErrors.confirmPassword} />
+                    </div>
+                  ) : null}
+                </div>
+
+                {authTab === "register" ? (
                   <ul
                     aria-label="Requisitos de contraseña"
-                    className="grid grid-cols-1 gap-1.5 rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)] p-3 text-[11px]"
+                    className="grid grid-cols-1 gap-x-3 gap-y-1.5 rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)] p-3 text-[11px] sm:grid-cols-2"
                   >
                     {passwordChecks.map((rule) => (
                       <li
@@ -1168,76 +1243,66 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                       </li>
                     ))}
                   </ul>
-                </>
-              ) : null}
-            </fieldset>
+                ) : null}
+              </fieldset>
+            ) : (
+              <fieldset className="flex flex-col gap-3.5">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="dev-organization" className="text-xs font-semibold text-[var(--cl-text)]">
+                    Organización o proyecto
+                    <RequiredMark />
+                  </label>
+                  <input
+                    id="dev-organization"
+                    name="organization"
+                    type="text"
+                    autoComplete="organization"
+                    maxLength={100}
+                    placeholder="Ej. Observatorio Movilidad Santa Fe"
+                    value={organization}
+                    aria-invalid={Boolean(fieldErrors.organization)}
+                    aria-describedby={fieldErrors.organization ? "dev-organization-error" : undefined}
+                    onChange={(e) => {
+                      setOrganization(e.target.value);
+                      clearFieldError("organization");
+                    }}
+                    {...registerClipboardGuard}
+                    className={`min-h-[44px] rounded-xl border bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
+                      fieldErrors.organization ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
+                    }`}
+                  />
+                  <FieldError id="dev-organization-error" message={fieldErrors.organization} />
+                </div>
 
-            {authTab === "register" ? (
-              <>
-                <div className="border-t border-[var(--cl-border)]/50 pt-4">
-                  <fieldset className="flex flex-col gap-4">
-                    <legend className="mb-3 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">
-                      Proyecto y uso de la API
-                    </legend>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label htmlFor="dev-organization" className="text-xs font-semibold text-[var(--cl-text)]">
-                        Organización o proyecto
-                        <RequiredMark />
-                      </label>
-                      <input
-                        id="dev-organization"
-                        name="organization"
-                        type="text"
-                        autoComplete="organization"
-                        maxLength={100}
-                        placeholder="Ej. Observatorio Movilidad Santa Fe"
-                        value={organization}
-                        aria-invalid={Boolean(fieldErrors.organization)}
-                        aria-describedby={fieldErrors.organization ? "dev-organization-error" : undefined}
-                        onChange={(e) => {
-                          setOrganization(e.target.value);
-                          clearFieldError("organization");
-                        }}
-                        {...registerClipboardGuard}
-                        className={`min-h-[44px] rounded-xl border bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
-                          fieldErrors.organization ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
-                        }`}
-                      />
-                      <FieldError id="dev-organization-error" message={fieldErrors.organization} />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <label htmlFor="dev-intended-use" className="text-xs font-semibold text-[var(--cl-text)]">
-                          Motivo de uso
-                          <RequiredMark />
-                        </label>
-                        <span className="font-mono text-[11px] text-[var(--cl-muted)]">
-                          {intendedUse.trim().length}/240
-                        </span>
-                      </div>
-                      <textarea
-                        id="dev-intended-use"
-                        name="intendedUse"
-                        maxLength={240}
-                        rows={2}
-                        placeholder="Ej. Pantallas con próximos arribos cada 3 minutos en estación"
-                        value={intendedUse}
-                        aria-invalid={Boolean(fieldErrors.intendedUse)}
-                        aria-describedby={fieldErrors.intendedUse ? "dev-intended-use-error" : undefined}
-                        onChange={(e) => {
-                          setIntendedUse(e.target.value);
-                          clearFieldError("intendedUse");
-                        }}
-                        {...registerClipboardGuard}
-                        className={`min-h-[68px] rounded-xl border bg-[var(--cl-bg)] px-3 py-2 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
-                          fieldErrors.intendedUse ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
-                        }`}
-                      />
-                      <FieldError id="dev-intended-use-error" message={fieldErrors.intendedUse} />
-                    </div>
-                  </fieldset>
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="dev-intended-use" className="text-xs font-semibold text-[var(--cl-text)]">
+                      Motivo de uso
+                      <RequiredMark />
+                    </label>
+                    <span className="font-mono text-[11px] text-[var(--cl-muted)]">
+                      {intendedUse.trim().length}/240
+                    </span>
+                  </div>
+                  <textarea
+                    id="dev-intended-use"
+                    name="intendedUse"
+                    maxLength={240}
+                    rows={2}
+                    placeholder="Ej. Pantallas con próximos arribos cada 3 minutos en estación"
+                    value={intendedUse}
+                    aria-invalid={Boolean(fieldErrors.intendedUse)}
+                    aria-describedby={fieldErrors.intendedUse ? "dev-intended-use-error" : undefined}
+                    onChange={(e) => {
+                      setIntendedUse(e.target.value);
+                      clearFieldError("intendedUse");
+                    }}
+                    {...registerClipboardGuard}
+                    className={`min-h-[64px] rounded-xl border bg-[var(--cl-bg)] px-3 py-2 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
+                      fieldErrors.intendedUse ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
+                    }`}
+                  />
+                  <FieldError id="dev-intended-use-error" message={fieldErrors.intendedUse} />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -1277,7 +1342,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
 
                 <div
                   aria-live="polite"
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[var(--cl-border)]/60 bg-[var(--cl-bg)] px-3 py-2.5 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[var(--cl-border)]/60 bg-[var(--cl-bg)] px-3 py-2 text-xs"
                 >
                   <div className="flex items-center gap-2 font-medium text-[var(--cl-text)]">
                     <ShieldCheck
@@ -1305,20 +1370,43 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                     </button>
                   ) : null}
                 </div>
-              </>
-            ) : null}
+              </fieldset>
+            )}
 
-            <button
-              type="submit"
-              disabled={submitting || (authTab === "register" && challengeStatus !== "ready")}
-              className="mt-2 min-h-[48px] rounded-xl bg-[var(--cl-accent)] px-4 text-sm font-bold text-[var(--cl-accent-fg)] disabled:opacity-60"
-            >
-              {submitting
-                ? "Procesando..."
-                : authTab === "register"
-                  ? "Crear cuenta"
-                  : "Iniciar sesión"}
-            </button>
+            {authTab === "register" && registerStep === 2 ? (
+              <div className="mt-1 flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setFieldErrors({});
+                    setRegisterStep(1);
+                  }}
+                  className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-bg)] px-4 text-xs font-bold text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
+                >
+                  Atrás
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting || challengeStatus !== "ready"}
+                  className="min-h-[48px] flex-1 rounded-xl bg-[var(--cl-accent)] px-4 text-sm font-bold text-[var(--cl-accent-fg)] disabled:opacity-60"
+                >
+                  {submitting ? "Procesando..." : "Crear cuenta"}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="submit"
+                disabled={submitting}
+                className="mt-1 min-h-[48px] rounded-xl bg-[var(--cl-accent)] px-4 text-sm font-bold text-[var(--cl-accent-fg)] disabled:opacity-60"
+              >
+                {submitting
+                  ? "Procesando..."
+                  : authTab === "register"
+                    ? "Continuar"
+                    : "Iniciar sesión"}
+              </button>
+            )}
           </m.form>
         </section>
         </m.div>

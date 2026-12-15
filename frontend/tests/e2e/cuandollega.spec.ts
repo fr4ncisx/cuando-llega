@@ -844,10 +844,16 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
 
     await page.getByRole("tab", { name: "Crear cuenta" }).click();
     await expect(page.getByText(/Campos obligatorios/)).toBeVisible();
+    await expect(page.getByText("Paso 1 de 2")).toBeVisible();
     await expect(page.getByPlaceholder("Ej. Equipo Movilidad Santa Fe")).toBeVisible();
     await expect(page.getByPlaceholder("Mínimo 12 caracteres")).toBeVisible();
     await expect(page.getByPlaceholder("Repetí tu contraseña")).toBeVisible();
-    await expect(page.getByText("Protección anti-bots verificada")).toBeVisible();
+
+    const stepOneHeight = await page.evaluate(() => {
+      const form = document.querySelector("form");
+      return form?.closest("section")?.getBoundingClientRect().height ?? 0;
+    });
+    expect(stepOneHeight).toBeLessThan(640);
 
     const clipboardBlocked = await page.evaluate(() => {
       const emailInput = document.getElementById("dev-email") as HTMLInputElement;
@@ -870,13 +876,21 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.getByLabel(/Email/).fill("dev@santafe.gob.ar");
     await page.getByPlaceholder("Mínimo 12 caracteres").fill("ClaveSegura2026!");
     await page.getByPlaceholder("Repetí tu contraseña").fill("OtraClave2026!");
-    await page.getByLabel(/Organización o proyecto/).fill("Observatorio Santa Fe");
-    await page.getByLabel(/Motivo de uso/).fill("Tablero informativo en paradas urbanas");
-    await page.getByLabel(/Acepto los límites de uso gratuito/).check();
-    await page.getByRole("button", { name: "Crear cuenta" }).click();
+    await page.getByRole("button", { name: "Continuar" }).click();
     await expect(page.getByText("Las contraseñas no coinciden.")).toBeVisible();
 
     await page.getByPlaceholder("Repetí tu contraseña").fill("ClaveSegura2026!");
+    await page.getByRole("button", { name: "Continuar" }).click();
+
+    await expect(page.getByText("Paso 2 de 2")).toBeVisible();
+    await expect(page.getByText("Protección anti-bots verificada")).toBeVisible();
+    await page.getByRole("button", { name: "Atrás" }).click();
+    await expect(page.getByLabel(/Nombre o equipo/)).toHaveValue("Equipo Movilidad");
+    await page.getByRole("button", { name: "Continuar" }).click();
+
+    await page.getByLabel(/Organización o proyecto/).fill("Observatorio Santa Fe");
+    await page.getByLabel(/Motivo de uso/).fill("Tablero informativo en paradas urbanas");
+    await page.getByLabel(/Acepto los límites de uso gratuito/).check();
     await page.getByRole("button", { name: "Crear cuenta" }).click();
 
     await expect(page.getByText("Equipo Movilidad")).toBeVisible();
