@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 36" width="132" height="36" role="img" aria-label="Etacer">
+  <rect width="132" height="36" rx="6" fill="#C8102E"/>
+  <path d="M12 24 L20 12 L28 12 L20 24 Z" fill="#FFFFFF"/>
+  <path d="M22 24 L30 12 L34 12 L26 24 Z" fill="#FDE047"/>
+  <text x="41" y="24" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="16" letter-spacing="1.2">ETACER</text>
+</svg>

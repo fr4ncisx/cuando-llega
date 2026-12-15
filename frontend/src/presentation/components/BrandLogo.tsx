@@ -1,0 +1,70 @@
+export function BrandLogo({ className = "h-8 w-8" }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 32 32"
+      width={32}
+      height={32}
+      aria-hidden="true"
+      className={className}
+    >
+      <rect x={1} y={1} width={30} height={30} rx={8} fill="var(--cl-logo-bg)" />
+      <rect
+        x={8.5}
+        y={8.5}
+        width={15}
+        height={14}
+        rx={3}
+        fill="none"
+        stroke="var(--cl-logo-fg)"
+        strokeWidth={2.1}
+        strokeLinejoin="round"
+      />
+      <line
+        x1={9}
+        y1={16.5}
+        x2={23}
+        y2={16.5}
+        stroke="var(--cl-logo-fg)"
+        strokeWidth={1.9}
+      />
+      <line
+        x1={13}
+        y1={11.5}
+        x2={19}
+        y2={11.5}
+        stroke="var(--cl-logo-fg)"
+        strokeWidth={1.6}
+        strokeLinecap="round"
+      />
+      <circle cx={11.75} cy={19.5} r={1.15} fill="var(--cl-logo-fg)" />
+      <circle cx={20.25} cy={19.5} r={1.15} fill="var(--cl-logo-fg)" />
+      <line
+        x1={11}
+        y1={23.25}
+        x2={11}
+        y2={25}
+        stroke="var(--cl-logo-fg)"
+        strokeWidth={2.2}
+        strokeLinecap="round"
+      />
+      <line
+        x1={21}
+        y1={23.25}
+        x2={21}
+        y2={25}
+        stroke="var(--cl-logo-fg)"
+        strokeWidth={2.2}
+        strokeLinecap="round"
+      />
+      <circle
+        cx={24.5}
+        cy={7.5}
+        r={2.75}
+        fill="#10B981"
+        stroke="var(--cl-accent)"
+        strokeWidth={1.2}
+      />
+    </svg>
+  );
+}
