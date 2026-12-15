@@ -81,7 +81,10 @@ bun run prod
   - [Running the Stack](#running-the-stack)
   - [Verification Commands](#verification-commands)
 - [Production Integration](#production-integration)
-  - [Live Carrier Feeds](#live-carrier-feeds)
+  - [Push Telemetry via HMAC Webhook](#push-telemetry-via-hmac-webhook)
+  - [Pull Telemetry from a Fleet API](#pull-telemetry-from-a-fleet-api)
+  - [Registering a New Fleet or Agency](#registering-a-new-fleet-or-agency)
+  - [Consuming the Public API](#consuming-the-public-api)
   - [Security and Turnstile](#security-and-turnstile)
 - [Troubleshooting](#troubleshooting)
 - [Feedback](#feedback)
@@ -171,13 +174,59 @@ Set these variables in `.env` based on `.env.example`.
 
 ## Production Integration
 
-### Live Carrier Feeds
+### Push Telemetry via HMAC Webhook
 
 > **Warning:** `CARRIER_DATA_MODE=simulator` is rejected in production. Set `CARRIER_DATA_MODE=live` for real carrier feeds or `schedule_only` for static timetables.
 
-1. Set `CARRIER_DATA_MODE=live` in `.env` and configure carrier pull endpoints (`ETACER_PULL_URL`, `ETACER_API_KEY`, `FLUVIALES_PULL_URL`, `FLUVIALES_API_KEY`) if polling external APIs.
-2. Configure `ETACER_WEBHOOK_SECRET` and `FLUVIALES_WEBHOOK_SECRET` when carriers push real-time telemetry directly to `transit`.
-3. Send signed carrier telemetry payloads to `POST /v1/ingest/telemetry`, `POST /v1/ingest/telemetry/batch`, and service notices to `POST /v1/ingest/alerts`.
+External fleet trackers or government transit gateways push signed GPS pings to `POST /v1/ingest/telemetry`, `POST /v1/ingest/telemetry/batch`, and service notices to `POST /v1/ingest/alerts`. Each request must include `X-Carrier-Key`, an RFC3339 `X-Timestamp` within five minutes of server time, and `X-Signature-256` computed as `sha256=` plus the lowercase hex HMAC-SHA256 of `<timestamp>.<raw_json_body>` using the carrier webhook secret.
+
+```bash
+TS=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+BODY='{"vehicleId":"unit-402","carrier":"etacer","mode":"direct","direction":"santa_fe_to_parana","latitude":-31.6488,"longitude":-60.7082,"etaSeconds":420,"speedKmh":54.5,"platform":"12","observedAt":"'"$TS"'"}'
+SIG=$(printf '%s.%s' "$TS" "$BODY" | openssl dgst -sha256 -hmac "$CARRIER_WEBHOOK_SECRET" -hex | awk '{print $NF}')
+
+curl -X POST http://localhost:8081/v1/ingest/telemetry \
+  -H "Content-Type: application/json" \
+  -H "X-Carrier-Key: $CARRIER_API_KEY" \
+  -H "X-Timestamp: $TS" \
+  -H "X-Signature-256: sha256=$SIG" \
+  -d "$BODY"
+```
+
+### Pull Telemetry from a Fleet API
+
+When `CARRIER_DATA_MODE=live` is active and a carrier pull URL is configured, `transit` polls `GET <PULL_URL>?direction=<direction>` with header `X-API-Key` and expects a JSON array of vehicle ping objects under 256 KB with no unknown fields.
+
+```json
+[
+  {
+    "vehicleId": "unit-402",
+    "mode": "direct",
+    "direction": "santa_fe_to_parana",
+    "latitude": -31.6488,
+    "longitude": -60.7082,
+    "etaSeconds": 420,
+    "speedKmh": 54.5,
+    "platform": "12",
+    "observedAt": "2026-12-14T22:30:00Z"
+  }
+]
+```
+
+### Registering a New Fleet or Agency
+
+1. Add the new carrier slug to `backend/transit/internal/domain/` so `ValidateCarrier` accepts it.
+2. Wire its pull URL, API key, and webhook secret in `backend/transit/cmd/api/main.go`.
+3. Declare the matching environment variables in `.env.example` and `scripts/env-validator.ts`.
+
+### Consuming the Public API
+
+External web apps, mobile clients, and municipal dashboards can consume `/api/v1/arrivals`, `/api/v1/alerts`, and `/api/v1/corridor` using a `cl_dev_` key issued at `/developers`.
+
+```bash
+curl -s "https://your-domain.example/api/v1/arrivals?origin=santa_fe&carrier=all&mode=all&limit=6" \
+  -H "X-API-Key: cl_dev_your_api_key_here"
+```
 
 ### Security and Turnstile
 
