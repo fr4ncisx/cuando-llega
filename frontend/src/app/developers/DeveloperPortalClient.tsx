@@ -100,7 +100,7 @@ function RequiredMark() {
 function FieldError({ id, message }: Readonly<{ id: string; message?: string }>) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="flex items-center gap-1.5 pt-0.5 text-[11px] font-medium text-[var(--cl-danger)]">
+    <p id={id} role="alert" className="flex items-center gap-1.5 text-[11px] font-medium leading-snug text-[var(--cl-danger)]">
       <AlertCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
       <span>{message}</span>
     </p>
@@ -790,8 +790,8 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
           />
         </div>
       ) : (
-        <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-          <section className="flex w-full flex-col gap-3.5 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-5">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-5">
+          <section className="flex w-full flex-col gap-4 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-6">
           <div
             role="tablist"
             aria-label="Acceso desarrolladores"
@@ -844,7 +844,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             </div>
           ) : null}
 
-          <form noValidate onSubmit={handleAuthSubmit} className="flex flex-col gap-3">
+          <form noValidate onSubmit={handleAuthSubmit} className="flex flex-col gap-4">
             {authTab === "register" ? (
               <div className="hidden" aria-hidden="true">
                 <label htmlFor="dev-website">Sitio web</label>
@@ -860,15 +860,15 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
               </div>
             ) : null}
 
-            <fieldset className="flex flex-col gap-3">
+            <fieldset className="flex flex-col gap-4">
               {authTab === "register" ? (
-                <legend className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">
+                <legend className="mb-3 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">
                   Cuenta y acceso
                 </legend>
               ) : null}
 
               {authTab === "register" ? (
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1.5">
                   <label htmlFor="dev-name" className="text-xs font-semibold text-[var(--cl-text)]">
                     Nombre o equipo
                     <RequiredMark />
@@ -896,7 +896,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                 </div>
               ) : null}
 
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1.5">
                 <label htmlFor="dev-email" className="text-xs font-semibold text-[var(--cl-text)]">
                   Email
                   <RequiredMark />
@@ -927,7 +927,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                 ) : null}
               </div>
 
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1.5">
                 <label htmlFor="dev-password" className="text-xs font-semibold text-[var(--cl-text)]">
                   Contraseña
                   <RequiredMark />
@@ -966,7 +966,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
 
               {authTab === "register" ? (
                 <>
-                  <div className="flex flex-col gap-1">
+                  <div className="flex flex-col gap-1.5">
                     <label htmlFor="dev-confirm-password" className="text-xs font-semibold text-[var(--cl-text)]">
                       Confirmar contraseña
                       <RequiredMark />
@@ -1033,13 +1033,13 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
 
             {authTab === "register" ? (
               <>
-                <div className="border-t border-[var(--cl-border)]/50 pt-3.5">
-                  <fieldset className="flex flex-col gap-3">
-                    <legend className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">
+                <div className="border-t border-[var(--cl-border)]/50 pt-4">
+                  <fieldset className="flex flex-col gap-4">
+                    <legend className="mb-3 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">
                       Proyecto y uso de la API
                     </legend>
 
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1.5">
                       <label htmlFor="dev-organization" className="text-xs font-semibold text-[var(--cl-text)]">
                         Organización o proyecto
                         <RequiredMark />
@@ -1066,7 +1066,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                       <FieldError id="dev-organization-error" message={fieldErrors.organization} />
                     </div>
 
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <label htmlFor="dev-intended-use" className="text-xs font-semibold text-[var(--cl-text)]">
                           Motivo de uso
@@ -1099,7 +1099,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                   </fieldset>
                 </div>
 
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="dev-accept-terms"
                     className={`flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-xl border bg-[var(--cl-bg)] px-3 py-2.5 text-xs text-[var(--cl-text)] ${
@@ -1170,7 +1170,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             <button
               type="submit"
               disabled={submitting || (authTab === "register" && challengeStatus !== "ready")}
-              className="mt-1 min-h-[48px] rounded-xl bg-[var(--cl-accent)] px-4 text-sm font-bold text-[var(--cl-accent-fg)] disabled:opacity-60"
+              className="mt-2 min-h-[48px] rounded-xl bg-[var(--cl-accent)] px-4 text-sm font-bold text-[var(--cl-accent-fg)] disabled:opacity-60"
             >
               {submitting
                 ? "Procesando..."
