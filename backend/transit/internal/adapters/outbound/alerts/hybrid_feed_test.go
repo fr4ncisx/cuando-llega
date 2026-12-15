@@ -75,3 +75,25 @@ func TestHybridAlertFeedParsesTunelRSSAndTomTomWithCaching(t *testing.T) {
 		t.Fatalf("expected cached response on second call, calls=%d", rssCalls.Load())
 	}
 }
+
+func TestHybridAlertFeedBacksOffOnUpstreamFailure(t *testing.T) {
+	now := time.Date(2026, 12, 8, 15, 0, 0, 0, time.UTC)
+	var rssCalls atomic.Int32
+	failingSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		rssCalls.Add(1)
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer failingSrv.Close()
+
+	feed := NewHybridAlertFeedWithOptions(failingSrv.URL, "", "", time.Second, 3*time.Minute)
+	_ = feed.FetchExternalAlerts(context.Background(), now)
+	_ = feed.FetchExternalAlerts(context.Background(), now.Add(5*time.Second))
+	if rssCalls.Load() != 1 {
+		t.Fatalf("expected failure backoff to prevent immediate retry, calls=%d", rssCalls.Load())
+	}
+
+	_ = feed.FetchExternalAlerts(context.Background(), now.Add(31*time.Second))
+	if rssCalls.Load() != 2 {
+		t.Fatalf("expected retry after 30s backoff, calls=%d", rssCalls.Load())
+	}
+}

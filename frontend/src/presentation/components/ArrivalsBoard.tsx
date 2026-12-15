@@ -203,6 +203,13 @@ export function ArrivalsBoard({
   const lastSyncRef = useRef<number>(Date.now());
   const latestOriginRef = useRef<TerminalId>(origin);
   latestOriginRef.current = origin;
+  const mountedRef = useRef<boolean>(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const themeRef = useRef<ResolvedTheme>("light");
   const originLabelId = useId();
 
@@ -281,7 +288,7 @@ export function ArrivalsBoard({
         const data = (await res.json()) as ArrivalsResponse;
         const ts = Date.now();
         writeCachedArrivals(targetOrigin, data, ts);
-        if (latestOriginRef.current === targetOrigin) {
+        if (mountedRef.current && latestOriginRef.current === targetOrigin) {
           lastSyncRef.current = ts;
           setSnapshot(data);
           setNowMs(ts);
@@ -289,12 +296,12 @@ export function ArrivalsBoard({
         }
         void warmOppositeOrigin(targetOrigin);
       } catch {
-        if (latestOriginRef.current === targetOrigin) {
+        if (mountedRef.current && latestOriginRef.current === targetOrigin) {
           setErrorMessage("No pudimos actualizar los horarios. Revisá tu conexión e intentá de nuevo.");
           announceStatus("No pudimos actualizar los horarios");
         }
       } finally {
-        if (latestOriginRef.current === targetOrigin) {
+        if (mountedRef.current && latestOriginRef.current === targetOrigin) {
           setLoading(false);
         }
       }

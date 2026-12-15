@@ -32,6 +32,7 @@ type HybridAlertFeed struct {
 	tomtomAPIKey string
 	cacheTTL     time.Duration
 	mu           sync.Mutex
+	refreshMu    sync.Mutex
 	lastFetched  time.Time
 	cached       []domain.CorridorAlert
 }
@@ -75,6 +76,18 @@ func (f *HybridAlertFeed) FetchExternalAlerts(ctx context.Context, now time.Time
 		f.mu.Unlock()
 		return out
 	}
+	f.mu.Unlock()
+
+	f.refreshMu.Lock()
+	defer f.refreshMu.Unlock()
+
+	f.mu.Lock()
+	if !f.lastFetched.IsZero() && now.Sub(f.lastFetched) < f.cacheTTL {
+		out := make([]domain.CorridorAlert, len(f.cached))
+		copy(out, f.cached)
+		f.mu.Unlock()
+		return out
+	}
 	staleCopy := make([]domain.CorridorAlert, len(f.cached))
 	copy(staleCopy, f.cached)
 	f.mu.Unlock()
@@ -96,7 +109,16 @@ func (f *HybridAlertFeed) FetchExternalAlerts(ctx context.Context, now time.Time
 	}
 
 	if !fetchedAny {
-		return filterValidAlerts(now, staleCopy)
+		filteredStale := filterValidAlerts(now, staleCopy)
+		backoff := 30 * time.Second
+		if f.cacheTTL < backoff {
+			backoff = f.cacheTTL
+		}
+		f.mu.Lock()
+		f.lastFetched = now.Add(-f.cacheTTL + backoff)
+		f.cached = filteredStale
+		f.mu.Unlock()
+		return filteredStale
 	}
 
 	f.mu.Lock()

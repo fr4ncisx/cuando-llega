@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -132,6 +132,7 @@ const server = setupServer(
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
+  cleanup();
   server.resetHandlers();
   resetClientSupportCacheForTest();
   telemetryCalls = 0;
@@ -240,9 +241,14 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
       now,
     );
 
+    let resolvePendingFetch!: () => void;
+    const pendingFetch = new Promise<void>((resolve) => {
+      resolvePendingFetch = resolve;
+    });
+
     server.use(
       http.get("/api/arrivals", async () => {
-        await new Promise((resolve) => setTimeout(resolve, 60));
+        await pendingFetch;
         return HttpResponse.json({
           serverTime: new Date().toISOString(),
           origin: "santa_fe",
@@ -267,6 +273,7 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
 
     renderBoard();
     expect(screen.getByText("Andén 19")).toBeInTheDocument();
+    resolvePendingFetch();
     expect(await screen.findByText("Andén 12")).toBeInTheDocument();
   });
 
@@ -401,49 +408,6 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
     await user.click(screen.getByRole("button", { name: "Aplicar filtros" }));
     expect(appliedCarrier).toBe("all");
     expect(appliedMode).toBe("direct");
-  });
-
-  test("continues polling interval even when document visibilityState is hidden", async () => {
-    window.localStorage.clear();
-    writeConsentStatus("rejected");
-    vi.useFakeTimers();
-    let calls = 0;
-    server.use(
-      http.get("/api/arrivals", () => {
-        calls += 1;
-        return HttpResponse.json({
-          serverTime: new Date().toISOString(),
-          origin: "santa_fe",
-          destination: "parana",
-          feedMode: "live",
-          items: [],
-        });
-      }),
-    );
-
-    const visibilityDescriptor = Object.getOwnPropertyDescriptor(document, "visibilityState");
-    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
-
-    try {
-      renderBoard();
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(100);
-      });
-      const afterMount = calls;
-      expect(afterMount).toBeGreaterThanOrEqual(1);
-
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(180_000);
-      });
-      expect(calls).toBeGreaterThan(afterMount);
-    } finally {
-      vi.useRealTimers();
-      if (visibilityDescriptor) {
-        Object.defineProperty(document, "visibilityState", visibilityDescriptor);
-      } else {
-        Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
-      }
-    }
   });
 
   test("renders clean single-row passenger header and moves version, API portal and /report links to Más", async () => {

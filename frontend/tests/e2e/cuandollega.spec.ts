@@ -376,7 +376,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect(page).toHaveScreenshot("home-dark-390.png", { fullPage: true, animations: "disabled" });
   });
 
-  test("scalable draft filter dialog with 6 carriers, consent modal, and Privacidad switch", async ({ page }) => {
+  test("consent modal accessibility and zero telemetry before opt-in", async ({ page }) => {
     await page.clock.setFixedTime(new Date(FROZEN_NOW_ISO));
     await page.setViewportSize({ width: 390, height: 844 });
     const telemetryRequests = await mockPublicAPIs(page, { sixCarriers: true });
@@ -397,7 +397,18 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
 
     await expect(page.getByText(/En camino/).first()).toBeVisible();
     await expect(page.getByText("+6m atraso")).toBeVisible();
+    expect(telemetryRequests.length).toBe(0);
+  });
 
+  test("corridor alerts page, WCAG AA audit, and mark all as read", async ({ page }) => {
+    await page.clock.setFixedTime(new Date(FROZEN_NOW_ISO));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem("cuandollega:telemetry-consent:v1", "rejected");
+    });
+    await mockPublicAPIs(page, { sixCarriers: true });
+
+    await page.goto("/");
     await page.getByRole("link", { name: "Avisos: 1 sin leer" }).click();
     await expect(page).toHaveURL(/\/alerts$/);
     await expect(page.getByText("Salidas desde")).toHaveCount(0);
@@ -417,7 +428,17 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.getByRole("button", { name: "Marcar todo como leído" }).click();
     await expect(page.getByRole("link", { name: "Avisos", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Marcar todo como leído" })).toBeDisabled();
+  });
 
+  test("map view, marker selection, mode switch, and scalable 6-carrier filters", async ({ page }) => {
+    await page.clock.setFixedTime(new Date(FROZEN_NOW_ISO));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem("cuandollega:telemetry-consent:v1", "rejected");
+    });
+    const telemetryRequests = await mockPublicAPIs(page, { sixCarriers: true });
+
+    await page.goto("/alerts");
     await page.getByRole("button", { name: "Ver en mapa" }).click();
     await expect(page).toHaveURL(/\/map$/);
     await expect(page.getByText("Salidas desde")).toBeVisible();
@@ -554,9 +575,17 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect(page.getByRole("img", { name: "Etacer" })).not.toBeVisible();
     await expect(page.getByRole("img", { name: "Fluviales" }).first()).toBeVisible();
     expect(telemetryRequests.length).toBe(0);
+  });
 
-    await page.getByRole("link", { name: "Más", exact: true }).click();
-    await expect(page).toHaveURL(/\/info$/);
+  test("info, privacy switch, direct /privacy and /schedules routes", async ({ page }) => {
+    await page.clock.setFixedTime(new Date(FROZEN_NOW_ISO));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem("cuandollega:telemetry-consent:v1", "rejected");
+    });
+    const telemetryRequests = await mockPublicAPIs(page, { sixCarriers: true });
+
+    await page.goto("/info");
     await expect(page.getByText("Salidas desde")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Acerca de la aplicación" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Preferencias" })).toBeVisible();
@@ -593,9 +622,11 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await switchBtn.click();
     await expect(switchBtn).toHaveAttribute("aria-checked", "true");
     await expect.poll(() => telemetryRequests.length).toBe(1);
-    await page.getByRole("link", { name: "Horarios", exact: true }).click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("heading", { name: "Próxima salida" })).toBeVisible();
+
+    await page.goto("/privacy");
+    await expect(page).toHaveURL(/\/info$/);
+    await expect(page.getByRole("heading", { name: "Acerca de la aplicación" })).toBeVisible();
+
     await page.goto("/schedules");
     await expect(page.getByRole("heading", { name: "Próxima salida" })).toBeVisible();
   });

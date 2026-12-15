@@ -8,6 +8,7 @@ on:
     branches:
       - develop
       - main
+  workflow_dispatch:
 
 permissions: {}
 
@@ -117,3 +118,64 @@ jobs:
       - name: Run telemetry-auth unit tests
         working-directory: backend/telemetry-auth
         run: go test -short -race ./...
+
+  go-integration-tests:
+    name: Go Integration Tests (Testcontainers)
+    if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: backend/transit/go.mod
+          cache: true
+          cache-dependency-path: backend/**/go.sum
+
+      - name: Run transit integration tests
+        working-directory: backend/transit
+        run: go test -race -count=1 ./...
+
+      - name: Run telemetry-auth integration tests
+        working-directory: backend/telemetry-auth
+        run: go test -race -count=1 ./...
+
+  e2e-tests:
+    name: Playwright E2E & Accessibility
+    if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: bunx playwright install chromium --with-deps
+
+      - name: Build frontend
+        working-directory: frontend
+        run: bun run build
+
+      - name: Run Playwright E2E suite
+        working-directory: frontend
+        run: bun run test:e2e
