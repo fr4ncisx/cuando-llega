@@ -58,7 +58,7 @@ func (d *abuseDetector) ObserveKeyRequest(keyID, ipHash, uaLangHash string, now 
 	tracker.burstHits = appendPruned(tracker.burstHits, now.Add(-abuseBurstWindow), now)
 	if len(tracker.burstHits) >= abuseBurstThreshold {
 		tracker.burstHits = nil
-		return "burst_flood", "ráfaga extrema de tráfico automatizado (20+ solicitudes en 5s)", true
+		return "burst_flood", "ráfaga extrema de tráfico automatizado con 20 o más solicitudes en 5 segundos", true
 	}
 
 	pruneMapBefore(tracker.recentIPs, now.Add(-abuseMultiOriginWindow))

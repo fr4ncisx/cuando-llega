@@ -23,7 +23,12 @@ type HTTPCarrierPullClient struct {
 
 func NewHTTPCarrierPullClient(timeout time.Duration, endpoints map[domain.Carrier]PullEndpoint) *HTTPCarrierPullClient {
 	return &HTTPCarrierPullClient{
-		client:    &http.Client{Timeout: timeout},
+		client: &http.Client{
+			Timeout: timeout,
+			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		},
 		endpoints: endpoints,
 	}
 }

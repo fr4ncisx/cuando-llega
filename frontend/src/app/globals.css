@@ -4,24 +4,30 @@
   color-scheme: light dark;
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
 
-  --cl-bg-light: #FFFFFF;
-  --cl-bg-dark: #09090B;
-  --cl-surface-light: #F4F4F5;
-  --cl-surface-dark: #121215;
-  --cl-text-light: #09090B;
-  --cl-text-dark: #FAFAFA;
-  --cl-muted-light: #52525B;
-  --cl-muted-dark: #A1A1AA;
-  --cl-accent-light: #18181B;
-  --cl-accent-dark: #F4F4F5;
+  --cl-bg-light: #F8FAFC;
+  --cl-bg-dark: #0B1120;
+  --cl-surface-light: #FFFFFF;
+  --cl-surface-dark: #131C31;
+  --cl-text-light: #0F172A;
+  --cl-text-dark: #F8FAFC;
+  --cl-muted-light: #475569;
+  --cl-muted-dark: #94A3B8;
+  --cl-accent-light: #4338CA;
+  --cl-accent-dark: #818CF8;
   --cl-accent-fg-light: #FFFFFF;
-  --cl-accent-fg-dark: #09090B;
-  --cl-border-light: #71717A;
-  --cl-border-dark: #65656F;
-  --cl-live-light: #15803D;
-  --cl-live-dark: #22C55E;
+  --cl-accent-fg-dark: #0B1120;
+  --cl-cyan-light: #0E7490;
+  --cl-cyan-dark: #22D3EE;
+  --cl-logo-bg-light: #18181B;
+  --cl-logo-bg-dark: #F4F4F5;
+  --cl-logo-fg-light: #FFFFFF;
+  --cl-logo-fg-dark: #09090B;
+  --cl-border-light: #64748B;
+  --cl-border-dark: #64748B;
+  --cl-live-light: #047857;
+  --cl-live-dark: #34D399;
   --cl-fallback-light: #B45309;
-  --cl-fallback-dark: #F59E0B;
+  --cl-fallback-dark: #FBBF24;
   --cl-danger-light: #B91C1C;
   --cl-danger-dark: #F87171;
 
@@ -31,6 +37,9 @@
   --cl-muted: var(--cl-muted-light);
   --cl-accent: var(--cl-accent-light);
   --cl-accent-fg: var(--cl-accent-fg-light);
+  --cl-cyan: var(--cl-cyan-light);
+  --cl-logo-bg: var(--cl-logo-bg-light);
+  --cl-logo-fg: var(--cl-logo-fg-light);
   --cl-border: var(--cl-border-light);
   --cl-live: var(--cl-live-light);
   --cl-fallback: var(--cl-fallback-light);
@@ -45,6 +54,9 @@
     --cl-muted: var(--cl-muted-dark);
     --cl-accent: var(--cl-accent-dark);
     --cl-accent-fg: var(--cl-accent-fg-dark);
+    --cl-cyan: var(--cl-cyan-dark);
+    --cl-logo-bg: var(--cl-logo-bg-dark);
+    --cl-logo-fg: var(--cl-logo-fg-dark);
     --cl-border: var(--cl-border-dark);
     --cl-live: var(--cl-live-dark);
     --cl-fallback: var(--cl-fallback-dark);
@@ -60,6 +72,9 @@
   --cl-muted: var(--cl-muted-dark);
   --cl-accent: var(--cl-accent-dark);
   --cl-accent-fg: var(--cl-accent-fg-dark);
+  --cl-cyan: var(--cl-cyan-dark);
+  --cl-logo-bg: var(--cl-logo-bg-dark);
+  --cl-logo-fg: var(--cl-logo-fg-dark);
   --cl-border: var(--cl-border-dark);
   --cl-live: var(--cl-live-dark);
   --cl-fallback: var(--cl-fallback-dark);
@@ -78,6 +93,9 @@
     --cl-muted: light-dark(var(--cl-muted-light), var(--cl-muted-dark));
     --cl-accent: light-dark(var(--cl-accent-light), var(--cl-accent-dark));
     --cl-accent-fg: light-dark(var(--cl-accent-fg-light), var(--cl-accent-fg-dark));
+    --cl-cyan: light-dark(var(--cl-cyan-light), var(--cl-cyan-dark));
+    --cl-logo-bg: light-dark(var(--cl-logo-bg-light), var(--cl-logo-bg-dark));
+    --cl-logo-fg: light-dark(var(--cl-logo-fg-light), var(--cl-logo-fg-dark));
     --cl-border: light-dark(var(--cl-border-light), var(--cl-border-dark));
     --cl-live: light-dark(var(--cl-live-light), var(--cl-live-dark));
     --cl-fallback: light-dark(var(--cl-fallback-light), var(--cl-fallback-dark));
@@ -88,11 +106,37 @@
 html,
 body {
   background-color: var(--cl-bg);
+  background-image:
+    radial-gradient(90% 52% at 12% 0%, color-mix(in oklab, var(--cl-accent) 13%, transparent) 0%, transparent 66%),
+    radial-gradient(85% 48% at 92% 100%, color-mix(in oklab, var(--cl-cyan) 12%, transparent) 0%, transparent 68%);
   color: var(--cl-text);
   font-family: var(--font-jakarta), var(--font-sans);
   font-size-adjust: from-font;
   accent-color: var(--cl-accent);
   overflow-x: clip;
+}
+
+.cl-ambient-shell {
+  background-color: var(--cl-bg);
+  background-image:
+    radial-gradient(115% 40% at 50% 0%, color-mix(in oklab, var(--cl-accent) 13%, transparent) 0%, transparent 68%),
+    radial-gradient(90% 38% at 95% 100%, color-mix(in oklab, var(--cl-cyan) 11%, transparent) 0%, transparent 72%);
+}
+
+.cl-header-band {
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--cl-accent) 11%, var(--cl-surface)) 0%,
+    color-mix(in oklab, var(--cl-cyan) 8%, var(--cl-surface)) 100%
+  );
+}
+
+.cl-hero-surface {
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--cl-accent) 12%, var(--cl-surface)) 0%,
+    color-mix(in oklab, var(--cl-cyan) 9%, var(--cl-surface)) 100%
+  );
 }
 
 * {

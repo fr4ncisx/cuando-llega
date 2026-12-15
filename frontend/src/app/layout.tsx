@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
+import { isDevelopersHost } from "@/domain/developers-url";
 import { MotionProvider } from "@/presentation/components/MotionProvider";
 import "./globals.css";
 
@@ -26,20 +27,23 @@ const FOUC_GUARD_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const headerStore = await headers();
-  const isDevelopersSurface = headerStore.get("x-cl-surface") === "developers";
+  const rawHost = headerStore.get("x-forwarded-host") || headerStore.get("host");
+  const nonce = headerStore.get("x-nonce") ?? undefined;
+  const isDevelopersSurface =
+    headerStore.get("x-cl-surface") === "developers" || isDevelopersHost(rawHost);
 
   return (
     <html lang="es" className={plusJakarta.variable} suppressHydrationWarning>
       <head>
         <meta name="color-scheme" content="light dark" />
-        <script dangerouslySetInnerHTML={{ __html: FOUC_GUARD_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: FOUC_GUARD_SCRIPT }} />
       </head>
       <body className="antialiased">
         <div
           className={
             isDevelopersSurface
-              ? "min-h-dvh w-full bg-[var(--cl-bg)] text-[var(--cl-text)]"
-              : "mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-x-clip overflow-y-clip border-x border-[color:var(--cl-border)]/40 bg-[var(--cl-bg)]"
+              ? "cl-ambient-shell min-h-dvh w-full text-[var(--cl-text)]"
+              : "cl-ambient-shell mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-x-clip overflow-y-clip border-x border-[color:var(--cl-accent)]/25"
           }
         >
           <MotionProvider>{children}</MotionProvider>

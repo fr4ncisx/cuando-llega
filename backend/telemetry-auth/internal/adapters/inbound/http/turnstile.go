@@ -45,7 +45,12 @@ func NewCloudflareTurnstileVerifier(
 	}
 	httpClient := client
 	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 3500 * time.Millisecond}
+		httpClient = &http.Client{
+			Timeout: 3500 * time.Millisecond,
+			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		}
 	}
 	return &cloudflareTurnstileVerifier{
 		secret:   trimmedSecret,

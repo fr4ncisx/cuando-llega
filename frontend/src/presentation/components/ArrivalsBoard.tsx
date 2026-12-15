@@ -2,11 +2,7 @@
 
 import {
   AlertTriangle,
-  Bell,
   CalendarClock,
-  Clock,
-  Ellipsis,
-  MapPinned,
   Radio,
   RefreshCw,
   SlidersHorizontal,
@@ -16,7 +12,6 @@ import {
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -62,6 +57,7 @@ import { FiltersDialog } from "./FiltersDialog";
 import { ConsentPromptDialog } from "./PrivacyDialogs";
 import { InfoView } from "./InfoView";
 import { ThemeToggle, type ResolvedTheme } from "./ThemeToggle";
+import { PassengerBottomNav, type BoardTab } from "./arrivals/PassengerBottomNav";
 
 const CorridorMap = dynamic(() => import("./CorridorMap").then((mod) => mod.CorridorMap), {
   ssr: false,
@@ -76,8 +72,6 @@ const POLL_MS = Number(process.env.NEXT_PUBLIC_POLL_INTERVAL_MS || "180000");
 const MAP_POLL_MS = 30000;
 const CACHE_MAX_AGE_MS = Number(process.env.NEXT_PUBLIC_ARRIVALS_CACHE_MAX_AGE_MS || "300000");
 const MAX_VISIBLE_CARDS = 6;
-
-type BoardTab = "arrivals" | "map" | "alerts" | "info";
 
 const TAB_INDEX: Record<BoardTab, number> = {
   arrivals: 0,
@@ -504,8 +498,8 @@ export function ArrivalsBoard({
 
   return (
     <div className="flex flex-1 flex-col justify-between gap-2.5 overflow-hidden px-4 pb-2 pt-3">
-      <header className="flex shrink-0 flex-col gap-2.5">
-        <div className="flex items-center justify-between gap-2">
+      <header className="flex shrink-0 flex-col gap-3">
+        <div className="cl-header-band flex items-center justify-between gap-2 rounded-2xl border border-[var(--cl-accent)]/25 px-3.5 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <BrandLogo className="h-8 w-8 shrink-0" />
             <h1 className="font-display truncate text-xl font-bold tracking-tight text-[var(--cl-text)]">
@@ -560,7 +554,7 @@ export function ArrivalsBoard({
                     {selected ? (
                       <m.span
                         layoutId="origin-active-pill"
-                        transition={{ duration: 0.08, ease: "easeOut" }}
+                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
                         className="absolute inset-0 rounded-xl bg-[var(--cl-accent)] shadow-xs"
                       />
                     ) : null}
@@ -581,9 +575,9 @@ export function ArrivalsBoard({
         {children}
         <m.div
           key={activeTab}
-          initial={hasNavigated ? { x: navDirection * 14 } : false}
-          animate={{ x: 0 }}
-          transition={{ duration: 0.12, ease: "easeOut" }}
+          initial={hasNavigated ? { opacity: 0, x: navDirection * 18 } : false}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           className="flex min-h-0 flex-1 flex-col gap-2"
         >
             {activeTab === "map" ? (
@@ -598,6 +592,7 @@ export function ArrivalsBoard({
                 focusedAlertId={focusedAlertId}
                 carrierFilter={carrierFilter}
                 modeFilter={modeFilter}
+                isUnavailable={Boolean(errorMessage)}
                 onModeChange={(nextMode) => applyFilters(carrierFilter, nextMode)}
                 onOpenCarrierFilter={() => setShowFiltersModal(true)}
                 onClearFilters={() => applyFilters("all", "all")}
@@ -620,24 +615,26 @@ export function ArrivalsBoard({
                 onOfflineCacheChange={handleOfflineCacheChange}
                 rememberAlertsEnabled={rememberAlertsEnabled}
                 onRememberAlertsChange={handleRememberAlertsChange}
+                initialSection={pathname?.startsWith("/privacy") ? "privacy" : "general"}
               />
             ) : (
               <>
                 <div className="flex shrink-0 items-center justify-between gap-2">
-                  <h2 className="text-xs font-semibold text-[var(--cl-muted)]">Próximo servicio</h2>
+                  <h2 className="text-xs font-semibold text-[var(--cl-muted)]">Próxima salida</h2>
                   <m.button
                     type="button"
                     whileTap={{ scale: 0.94 }}
                     onClick={() => setShowFiltersModal(true)}
-                    aria-label={activeFilterCount > 0 ? `Filtros (${activeFilterCount} activos)` : "Filtros"}
-                    title="Filtros"
-                    className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold ${
+                    aria-label={activeFilterCount > 0 ? `Filtros: ${activeFilterCount} activos` : "Filtrar salidas"}
+                    title="Filtrar salidas"
+                    className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${
                       activeFilterCount > 0
                         ? "border border-[var(--cl-accent)]/60 bg-[var(--cl-surface)] text-[var(--cl-text)]"
                         : "text-[var(--cl-muted)] hover:bg-[var(--cl-surface)] hover:text-[var(--cl-text)]"
                     }`}
                   >
-                    <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
+                    <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    <span>Filtrar</span>
                     {activeFilterCount > 0 ? (
                       <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--cl-accent)] px-1 text-[10px] font-bold text-[var(--cl-accent-fg)]">
                         {activeFilterCount}
@@ -775,9 +772,13 @@ export function ArrivalsBoard({
                     className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-2xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] p-6 text-center"
                   >
                     <CalendarClock aria-hidden="true" className="h-8 w-8 text-[var(--cl-muted)]" />
-                    <h3 className="font-display text-base font-bold">No hay salidas con este filtro</h3>
+                    <h3 className="font-display text-base font-bold">
+                      {activeFilterCount > 0 ? "No hay salidas con este filtro" : "No hay próximas salidas disponibles"}
+                    </h3>
                     <p className="max-w-[260px] text-xs leading-relaxed text-[var(--cl-muted)]">
-                      Probá elegir otra empresa o mostrar todos los recorridos.
+                      {activeFilterCount > 0
+                        ? "Probá elegir otra empresa o mostrar todos los recorridos."
+                        : "No hay salidas programadas ni unidades en camino en este momento."}
                     </p>
                     {activeFilterCount > 0 ? (
                       <m.button
@@ -793,8 +794,8 @@ export function ArrivalsBoard({
                 ) : (
                   <div className="flex min-h-0 flex-1 flex-col gap-2.5">
                     <article
-                      aria-label="Próximo servicio"
-                      className="flex shrink-0 items-center justify-between gap-4 rounded-2xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] px-4 py-3.5 shadow-sm"
+                      aria-label="Próxima salida"
+                      className="cl-hero-surface flex shrink-0 items-center justify-between gap-4 rounded-2xl border-2 border-[var(--cl-accent)]/55 px-4 py-3.5 shadow-sm"
                     >
                       <div className="flex min-w-0 flex-col gap-1.5">
                         <div className="flex flex-wrap items-center gap-3">
@@ -815,7 +816,7 @@ export function ArrivalsBoard({
                       </div>
 
                       <div className="shrink-0 text-right" aria-live="polite">
-                        <p className="font-display text-3xl font-bold leading-none tracking-tight text-[var(--cl-text)]">
+                        <p className="font-display text-3xl font-bold leading-none tracking-tight text-[var(--cl-accent)]">
                           {formatMinutesLabel(heroItem.etaMinutes)}
                         </p>
                         <p className="font-tabular mt-1 text-sm font-semibold text-[var(--cl-text)]/80">
@@ -829,7 +830,7 @@ export function ArrivalsBoard({
                         <h3 className="shrink-0 text-xs font-semibold text-[var(--cl-muted)]">Siguientes salidas</h3>
                         <ul
                           aria-label="Siguientes servicios"
-                          className="divide-y divide-[var(--cl-border)]/20 rounded-2xl border border-[var(--cl-border)]/25 bg-[var(--cl-surface)]"
+                          className="divide-y divide-[var(--cl-accent)]/15 rounded-2xl border border-[var(--cl-accent)]/25 bg-[var(--cl-surface)]/95"
                         >
                           {upcomingItems.map((item) => (
                             <li key={item.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
@@ -871,77 +872,20 @@ export function ArrivalsBoard({
         </m.div>
       </main>
 
-      <nav
-        aria-label="Navegación principal"
-        className="grid shrink-0 grid-cols-4 gap-1 border-t border-[var(--cl-border)]/25 pt-1.5"
-      >
-        {(
-          [
-            { id: "arrivals", href: "/", label: "Horarios", ariaLabel: "Horarios", icon: Clock },
-            { id: "map", href: "/map", label: "Mapa", ariaLabel: "Mapa", icon: MapPinned },
-            {
-              id: "alerts",
-              href: "/alerts",
-              label: "Avisos",
-              ariaLabel: unreadAlertsCount > 0 ? `Avisos (${unreadAlertsCount} sin leer)` : "Avisos",
-              icon: Bell,
-            },
-            { id: "info", href: "/info", label: "Más", ariaLabel: "Más", icon: Ellipsis },
-          ] as const
-        ).map((tab) => {
-          const isCurrent = activeTab === tab.id;
-          const Icon = tab.icon;
-          const showBadge = tab.id === "alerts" && unreadAlertsCount > 0;
-
-          return (
-            <Link
-              key={tab.id}
-              href={tab.href}
-              onClick={() => {
-                if (tab.id === "arrivals") {
-                  setFocusedAlertId(null);
-                }
-                if (activeTab !== tab.id) {
-                  setHasNavigated(true);
-                  setNavDirection(TAB_INDEX[tab.id] >= TAB_INDEX[activeTab] ? 1 : -1);
-                  setFallbackTab(tab.id);
-                }
-              }}
-              aria-current={isCurrent ? "page" : undefined}
-              aria-label={tab.ariaLabel}
-              className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-semibold transition-transform active:scale-[0.96] ${
-                isCurrent ? "text-[var(--cl-accent)]" : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
-              }`}
-            >
-              {isCurrent ? (
-                <m.span
-                  layoutId="nav-active-pill"
-                  transition={{ type: "spring", stiffness: 500, damping: 36 }}
-                  className="absolute inset-0 rounded-xl bg-[var(--cl-surface)]"
-                />
-              ) : null}
-              <span className="relative z-10 inline-flex">
-                <Icon aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.1} />
-                <AnimatePresence initial={false}>
-                  {showBadge ? (
-                    <m.span
-                      key="alerts-badge"
-                      initial={{ scale: 0.5, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0.5, opacity: 0 }}
-                      transition={{ duration: 0.16 }}
-                      className="absolute -right-2 -top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--cl-accent)] px-1 text-[10px] font-bold leading-none text-[var(--cl-accent-fg)]"
-                    >
-                      {unreadAlertsCount}
-                    </m.span>
-                  ) : null}
-                </AnimatePresence>
-              </span>
-              <span className="relative z-10">{tab.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      <PassengerBottomNav
+        activeTab={activeTab}
+        unreadAlertsCount={unreadAlertsCount}
+        onSelectTab={(tabId) => {
+          if (tabId === "arrivals") {
+            setFocusedAlertId(null);
+          }
+          if (activeTab !== tabId) {
+            setHasNavigated(true);
+            setNavDirection(TAB_INDEX[tabId] >= TAB_INDEX[activeTab] ? 1 : -1);
+            setFallbackTab(tabId);
+          }
+        }}
+      />
 
       <FiltersDialog
         open={showFiltersModal}

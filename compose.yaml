@@ -16,6 +16,8 @@ services:
       start_period: 30s
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
     deploy:
       resources:
@@ -55,8 +57,13 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
     deploy:
       resources:
@@ -86,6 +93,7 @@ services:
       JWT_ISSUER: ${JWT_ISSUER}
       JWT_AUDIENCE: ${JWT_AUDIENCE}
       OTP_ENCRYPTION_KEY: ${OTP_ENCRYPTION_KEY}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY}
       DEV_ADMIN_USER: ${DEV_ADMIN_USER}
       DEV_ADMIN_PASSWORD: ${DEV_ADMIN_PASSWORD}
@@ -99,8 +107,13 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
     deploy:
       resources:
@@ -130,6 +143,7 @@ services:
       CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN}
       TRANSIT_SERVICE_URL: http://transit:8081
       TELEMETRY_AUTH_SERVICE_URL: http://telemetry-auth:8082
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
       NEXT_PUBLIC_POLL_INTERVAL_MS: ${NEXT_PUBLIC_POLL_INTERVAL_MS}
       NEXT_PUBLIC_ARRIVALS_CACHE_MAX_AGE_MS: ${NEXT_PUBLIC_ARRIVALS_CACHE_MAX_AGE_MS}
@@ -149,6 +163,8 @@ services:
       start_period: 30s
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
     deploy:
       resources:

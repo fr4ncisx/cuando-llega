@@ -17,6 +17,7 @@ interface InfoViewProps {
   onOfflineCacheChange: (enabled: boolean) => void;
   rememberAlertsEnabled: boolean;
   onRememberAlertsChange: (enabled: boolean) => void;
+  initialSection?: "general" | "privacy";
 }
 
 function PrivacySwitchRow({
@@ -84,14 +85,22 @@ export function InfoView({
   onOfflineCacheChange,
   rememberAlertsEnabled,
   onRememberAlertsChange,
+  initialSection = "general",
 }: Readonly<InfoViewProps>) {
-  const privacyHeadingId = useId();
+  const [section, setSection] = useState<"general" | "privacy">(initialSection);
+  const preferencesHeadingId = useId();
   const supportHeadingId = useId();
   const developersHeadingId = useId();
+  const telemetryHeadingId = useId();
+  const dataPolicyHeadingId = useId();
   const isAccepted = consent === "accepted";
   const [developersHref, setDevelopersHref] = useState(() =>
     buildDevelopersOrigin(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   );
+
+  useEffect(() => {
+    setSection(initialSection);
+  }, [initialSection]);
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.origin) {
@@ -100,116 +109,200 @@ export function InfoView({
   }, []);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-0.5">
-      <div className="flex shrink-0 items-baseline justify-between gap-2">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="font-display text-base font-bold text-[var(--cl-text)]">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4 pr-0.5 pt-1">
+      <div className="cl-header-band flex shrink-0 items-start justify-between gap-3 rounded-2xl border border-[var(--cl-accent)]/25 px-4 py-3.5">
+        <div className="flex flex-col gap-1">
+          <h2 className="font-display text-base font-bold tracking-tight text-[var(--cl-text)]">
             Acerca de la aplicación
           </h2>
           <p className="text-[13px] leading-relaxed text-[var(--cl-muted)]">
-            Privacidad, soporte y herramientas para desarrolladores.
+            Preferencias, soporte y privacidad.
           </p>
         </div>
-        <span className="shrink-0 font-mono text-[11px] font-semibold text-[var(--cl-muted)]">
+        <span className="shrink-0 rounded-md border border-[var(--cl-accent)]/40 bg-[var(--cl-accent)]/12 px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--cl-accent)]">
           {APP_VERSION}
         </span>
       </div>
 
-      <section aria-labelledby={privacyHeadingId} className="flex flex-col gap-2.5">
-        <h3
-          id={privacyHeadingId}
-          className="text-xs font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
+      <div
+        role="tablist"
+        aria-label="Secciones de Más"
+        className="grid shrink-0 grid-cols-2 gap-1 rounded-2xl border border-[var(--cl-border)]/35 bg-[var(--cl-surface)] p-1"
+      >
+        {(
+          [
+            ["general", "General"],
+            ["privacy", "Privacidad"],
+          ] as const
+        ).map(([id, label]) => {
+          const selected = section === id;
+          return (
+            <button
+              key={id}
+              id={`info-tab-${id}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={`info-panel-${id}`}
+              onClick={() => setSection(id)}
+              className={`relative min-h-[44px] rounded-xl px-3 text-xs font-bold ${
+                selected
+                  ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
+                  : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      {section === "general" ? (
+        <m.div
+          key="general"
+          id="info-panel-general"
+          role="tabpanel"
+          aria-labelledby="info-tab-general"
+          initial={{ y: 4 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col gap-5"
         >
-          Privacidad
-        </h3>
+          <section aria-labelledby={preferencesHeadingId} className="flex flex-col gap-2">
+            <h3
+              id={preferencesHeadingId}
+              className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
+            >
+              Preferencias
+            </h3>
+            <div className="divide-y divide-[var(--cl-border)]/25 rounded-2xl border border-[var(--cl-border)]/45 bg-[var(--cl-surface)]">
+              <PrivacySwitchRow
+                title="Guardar últimos horarios sin conexión"
+                description="Mantiene las salidas en caché por 5 minutos para mostrarlas si te quedás sin señal."
+                checked={offlineCacheEnabled}
+                onToggle={() => onOfflineCacheChange(!offlineCacheEnabled)}
+              />
+              <PrivacySwitchRow
+                title="Recordar avisos leídos"
+                description="Guarda localmente qué alertas del corredor ya marcaste como leídas."
+                checked={rememberAlertsEnabled}
+                onToggle={() => onRememberAlertsChange(!rememberAlertsEnabled)}
+              />
+            </div>
+          </section>
 
-        <dl className="flex flex-col gap-3 rounded-2xl border border-[var(--cl-border)]/45 bg-[var(--cl-surface)] p-4">
-          <div className="flex flex-col gap-1">
-            <dt className="text-sm font-semibold text-[var(--cl-text)]">En este dispositivo</dt>
-            <dd className="text-[13px] leading-relaxed text-[var(--cl-muted)]">
-              Guardamos el tema claro u oscuro y, si lo dejás activo abajo, las últimas salidas por 5 minutos y los avisos que ya leíste.
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1 border-t border-[var(--cl-border)]/25 pt-3">
-            <dt className="text-sm font-semibold text-[var(--cl-text)]">Sin nombre ni ubicación</dt>
-            <dd className="text-[13px] leading-relaxed text-[var(--cl-muted)]">
-              No pedimos cuenta, teléfono ni ubicación GPS. El mapa se descarga solo al abrir Mapa y el código técnico de soporte se adjunta únicamente si enviás un reporte.
-            </dd>
-          </div>
-        </dl>
+          <section aria-labelledby={supportHeadingId} className="flex flex-col gap-2">
+            <h3
+              id={supportHeadingId}
+              className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
+            >
+              Soporte
+            </h3>
 
-        <div className="divide-y divide-[var(--cl-border)]/25 rounded-2xl border border-[var(--cl-border)]/45 bg-[var(--cl-surface)]">
-          <PrivacySwitchRow
-            title="Registrar consultas de forma anónima"
-            description="Si lo activás, anotamos terminal, filtros aplicados, tema y horario de consulta para medir demanda (se borra a los 90 días)."
-            checked={isAccepted}
-            onToggle={() => onConsentChange(isAccepted ? "rejected" : "accepted")}
-          />
-          <PrivacySwitchRow
-            title="Incluir datos técnicos de dispositivo"
-            description="Adjunta navegador, sistema operativo y rango de pantalla a esas métricas anónimas. Si lo apagás, se omiten."
-            checked={isAccepted && deviceTelemetryEnabled}
-            disabled={!isAccepted}
-            onToggle={() => onDeviceTelemetryChange(!deviceTelemetryEnabled)}
-          />
-          <PrivacySwitchRow
-            title="Guardar últimos horarios sin conexión"
-            description="Mantiene las salidas en caché por 5 minutos para mostrarlas si te quedás sin señal."
-            checked={offlineCacheEnabled}
-            onToggle={() => onOfflineCacheChange(!offlineCacheEnabled)}
-          />
-          <PrivacySwitchRow
-            title="Recordar avisos leídos"
-            description="Guarda localmente qué alertas del corredor ya marcaste como leídas."
-            checked={rememberAlertsEnabled}
-            onToggle={() => onRememberAlertsChange(!rememberAlertsEnabled)}
-          />
-        </div>
-      </section>
+            <Link
+              href="/report"
+              className="cl-hero-surface flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[var(--cl-accent)]/35 px-4 py-3.5 text-left transition-colors hover:border-[var(--cl-accent)]"
+            >
+              <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-semibold text-[var(--cl-text)]">Reportar una falla</span>
+                <span className="text-xs leading-relaxed text-[var(--cl-muted)]">
+                  La versión y el diagnóstico técnico se adjuntan automáticamente al enviar
+                </span>
+              </div>
+              <Flag aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--cl-accent)]" />
+            </Link>
+          </section>
 
-      <section aria-labelledby={supportHeadingId} className="flex flex-col gap-2.5">
-        <h3
-          id={supportHeadingId}
-          className="text-xs font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
+          <section
+            aria-labelledby={developersHeadingId}
+            className="flex flex-col gap-2 border-t border-[var(--cl-border)]/25 pt-4"
+          >
+            <h3
+              id={developersHeadingId}
+              className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
+            >
+              Para desarrolladores
+            </h3>
+
+            <a
+              href={`${developersHref}/?from=%2Finfo`}
+              className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[var(--cl-border)]/45 bg-[var(--cl-surface)] px-4 py-3.5 text-left transition-colors hover:border-[var(--cl-accent)]"
+            >
+              <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-semibold text-[var(--cl-text)]">Portal API para desarrolladores</span>
+                <span className="text-xs leading-relaxed text-[var(--cl-muted)]">
+                  Subdominio exclusivo desktop con claves API y documentación OpenAPI
+                </span>
+              </div>
+              <Code2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--cl-muted)]" />
+            </a>
+          </section>
+        </m.div>
+      ) : (
+        <m.div
+          key="privacy"
+          id="info-panel-privacy"
+          role="tabpanel"
+          aria-labelledby="info-tab-privacy"
+          initial={{ y: 4 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col gap-5"
         >
-          Soporte
-        </h3>
+          <section aria-labelledby={telemetryHeadingId} className="flex flex-col gap-2">
+            <h3
+              id={telemetryHeadingId}
+              className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
+            >
+              Métricas anónimas
+            </h3>
 
-        <Link
-          href="/report"
-          className="flex min-h-[48px] items-center justify-between gap-3 rounded-2xl border border-[var(--cl-border)]/35 bg-[var(--cl-surface)] px-4 py-3 text-left hover:border-[var(--cl-accent)]"
-        >
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-semibold text-[var(--cl-text)]">Reportar una falla</span>
-            <span className="text-xs text-[var(--cl-muted)]">
-              La versión y el diagnóstico técnico se adjuntan automáticamente al enviar
-            </span>
-          </div>
-          <Flag aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--cl-accent)]" />
-        </Link>
-      </section>
+            <div className="divide-y divide-[var(--cl-border)]/25 rounded-2xl border border-[var(--cl-border)]/45 bg-[var(--cl-surface)]">
+              <PrivacySwitchRow
+                title="Registrar consultas de forma anónima"
+                description="Si lo activás, anotamos terminal, filtros aplicados, tema y horario de consulta para medir demanda; los datos se borran a los 90 días."
+                checked={isAccepted}
+                onToggle={() => onConsentChange(isAccepted ? "rejected" : "accepted")}
+              />
+              <PrivacySwitchRow
+                title="Incluir datos técnicos de dispositivo"
+                description={
+                  isAccepted
+                    ? "Adjunta navegador, sistema operativo y rango de pantalla a esas métricas anónimas. Si lo apagás, se omiten."
+                    : "Requiere activar el registro anónimo arriba."
+                }
+                checked={isAccepted && deviceTelemetryEnabled}
+                disabled={!isAccepted}
+                onToggle={() => onDeviceTelemetryChange(!deviceTelemetryEnabled)}
+              />
+            </div>
+          </section>
 
-      <section aria-labelledby={developersHeadingId} className="flex flex-col gap-2.5">
-        <h3
-          id={developersHeadingId}
-          className="text-xs font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
-        >
-          Desarrolladores
-        </h3>
+          <section aria-labelledby={dataPolicyHeadingId} className="flex flex-col gap-2">
+            <h3
+              id={dataPolicyHeadingId}
+              className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
+            >
+              Qué guardamos y qué no
+            </h3>
 
-        <a
-          href={developersHref}
-          className="flex min-h-[48px] items-center justify-between gap-3 rounded-2xl border border-[var(--cl-border)]/35 bg-[var(--cl-surface)] px-4 py-3 text-left hover:border-[var(--cl-accent)]"
-        >
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-semibold text-[var(--cl-text)]">Portal API para desarrolladores</span>
-            <span className="text-xs text-[var(--cl-muted)]">
-              Subdominio exclusivo desktop con API keys y documentación OpenAPI
-            </span>
-          </div>
-          <Code2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--cl-accent)]" />
-        </a>
-      </section>
+            <dl className="flex flex-col gap-3 rounded-2xl border border-[var(--cl-border)]/45 bg-[var(--cl-surface)] p-4">
+              <div className="flex flex-col gap-1">
+                <dt className="text-sm font-semibold text-[var(--cl-text)]">En este dispositivo</dt>
+                <dd className="text-[13px] leading-relaxed text-[var(--cl-muted)]">
+                  Guardamos el tema claro u oscuro y, si lo dejás activo en General, las últimas salidas por 5 minutos y los avisos que ya leíste.
+                </dd>
+              </div>
+              <div className="flex flex-col gap-1 border-t border-[var(--cl-border)]/25 pt-3">
+                <dt className="text-sm font-semibold text-[var(--cl-text)]">Sin nombre ni ubicación</dt>
+                <dd className="text-[13px] leading-relaxed text-[var(--cl-muted)]">
+                  No pedimos cuenta, teléfono ni ubicación GPS. El mapa se descarga solo al abrir Mapa y el código técnico de soporte se adjunta únicamente si enviás un reporte.
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </m.div>
+      )}
     </div>
   );
 }

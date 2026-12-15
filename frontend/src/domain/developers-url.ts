@@ -39,3 +39,36 @@ export function buildPassengerOrigin(rawOriginOrHost: string, protocol = "https:
   const portPart = parsed.port ? `:${parsed.port}` : "";
   return `${parsed.protocol}//${baseHost}${portPart}`;
 }
+
+const SAFE_PASSENGER_RETURN_PATH_RE = /^\/(?:|info|map|alerts|schedules|privacy|report)$/;
+
+export function isSafePassengerReturnPath(rawPath: string | null | undefined): rawPath is string {
+  if (!rawPath) return false;
+  return SAFE_PASSENGER_RETURN_PATH_RE.test(rawPath);
+}
+
+export function resolveDevelopersReturnUrl(
+  currentOrigin: string,
+  referrer: string | null | undefined,
+  fromPath?: string | null,
+): string {
+  const passengerOrigin = buildPassengerOrigin(currentOrigin);
+  if (isSafePassengerReturnPath(fromPath)) {
+    return `${passengerOrigin}${fromPath === "/" ? "" : fromPath}`;
+  }
+  if (!referrer) return passengerOrigin;
+  try {
+    const refUrl = new URL(referrer);
+    const passUrl = new URL(passengerOrigin);
+    const sameLoopback =
+      passUrl.hostname === "localhost" &&
+      refUrl.hostname === "127.0.0.1" &&
+      refUrl.protocol === passUrl.protocol &&
+      refUrl.port === passUrl.port;
+    if (!isDevelopersHost(refUrl.host) && (refUrl.origin === passUrl.origin || sameLoopback)) {
+      return refUrl.toString();
+    }
+  } catch {
+  }
+  return passengerOrigin;
+}

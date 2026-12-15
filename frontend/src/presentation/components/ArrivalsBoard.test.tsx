@@ -151,7 +151,7 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
     expect(screen.queryByText(/En vivo|Por grilla|Actualizado|Salida:|\(GPS\)/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/[→↔●◷—]/)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Filtros" }));
+    await user.click(screen.getByRole("button", { name: "Filtrar salidas" }));
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Fluviales" }));
     expect(screen.getByRole("img", { name: "Etacer" })).toBeInTheDocument();
@@ -206,7 +206,7 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
     renderBoard();
     await screen.findByText("Andén 03");
 
-    await user.click(screen.getByRole("button", { name: "Filtros" }));
+    await user.click(screen.getByRole("button", { name: "Filtrar salidas" }));
     const search = screen.getByLabelText("Buscar empresa");
     await user.type(search, "Túnel");
     expect(screen.getByRole("button", { name: "Túnel Bus" })).toBeInTheDocument();
@@ -288,38 +288,40 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
 
     await user.click(screen.getByRole("link", { name: /^Más$/ }));
     expect(await screen.findByRole("heading", { name: "Acerca de la aplicación" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Privacidad" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Preferencias" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Soporte" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Desarrolladores" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Para desarrolladores" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByText("Salidas desde")).not.toBeInTheDocument();
-    expect(screen.getByText("En este dispositivo")).toBeInTheDocument();
     expect(screen.getByText(packageJson.version)).toBeInTheDocument();
     expect(screen.queryByText("a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90")).not.toBeInTheDocument();
-    expect(screen.getByText("Sin nombre ni ubicación")).toBeInTheDocument();
     expect(screen.queryByText(/sin cuenta|cookies|Borrar horarios/i)).not.toBeInTheDocument();
 
-    const toggle = screen.getByRole("switch", { name: "Registrar consultas de forma anónima" });
-    const deviceToggle = screen.getByRole("switch", { name: "Incluir datos técnicos de dispositivo" });
     const offlineToggle = screen.getByRole("switch", { name: "Guardar últimos horarios sin conexión" });
     const alertsToggle = screen.getByRole("switch", { name: "Recordar avisos leídos" });
-    expect(toggle).toHaveAttribute("aria-checked", "false");
-    expect(deviceToggle).toBeDisabled();
     expect(offlineToggle).toHaveAttribute("aria-checked", "true");
     expect(alertsToggle).toHaveAttribute("aria-checked", "true");
-
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute("aria-checked", "true");
-    expect(deviceToggle).toBeEnabled();
-    await waitFor(() => expect(telemetryCalls).toBe(1));
 
     await user.click(offlineToggle);
     expect(offlineToggle).toHaveAttribute("aria-checked", "false");
     await user.click(alertsToggle);
     expect(alertsToggle).toHaveAttribute("aria-checked", "false");
 
+    await user.click(screen.getByRole("tab", { name: "Privacidad" }));
+    expect(screen.getByText("En este dispositivo")).toBeInTheDocument();
+    expect(screen.getByText("Sin nombre ni ubicación")).toBeInTheDocument();
+    const toggle = screen.getByRole("switch", { name: "Registrar consultas de forma anónima" });
+    const deviceToggle = screen.getByRole("switch", { name: "Incluir datos técnicos de dispositivo" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(deviceToggle).toBeDisabled();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(deviceToggle).toBeEnabled();
+    await waitFor(() => expect(telemetryCalls).toBe(1));
+
     await user.click(screen.getByRole("link", { name: /^Horarios$/ }));
-    expect(await screen.findByRole("heading", { name: "Próximo servicio" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Próxima salida" })).toBeInTheDocument();
   });
 
   test("accepting ConsentPromptDialog closes cleanly without reverting choice to rejected", async () => {
@@ -333,6 +335,7 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
     await waitFor(() => expect(telemetryCalls).toBe(1));
 
     await user.click(screen.getByRole("link", { name: /^Más$/ }));
+    await user.click(await screen.findByRole("tab", { name: "Privacidad" }));
     expect(await screen.findByRole("switch", { name: "Registrar consultas de forma anónima" })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -356,7 +359,7 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
 
     expect(await screen.findByText("+6m atraso")).toBeInTheDocument();
     expect(screen.getByText("Demorado")).toBeInTheDocument();
-    await user.click(screen.getByRole("link", { name: "Avisos (1 sin leer)" }));
+    await user.click(screen.getByRole("link", { name: "Avisos: 1 sin leer" }));
     expect(await screen.findByRole("heading", { name: "Accidente en Ruta Nacional 168" })).toBeInTheDocument();
     expect(screen.queryByText("Salidas desde")).not.toBeInTheDocument();
     expect(screen.getByText("RN 168 km 14")).toBeInTheDocument();
@@ -509,7 +512,7 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
     const user = userEvent.setup();
     renderBoard();
 
-    await user.click(await screen.findByRole("link", { name: "Avisos (2 sin leer)" }));
+    await user.click(await screen.findByRole("link", { name: "Avisos: 2 sin leer" }));
     const headings = await screen.findAllByRole("heading", { level: 3 });
     expect(headings.map((h) => h.textContent)).toEqual([
       "Avería reciente en RN 168",

@@ -33,12 +33,12 @@ describe("AdminLoginForm two-step OTP flow", () => {
     const user = userEvent.setup();
     render(<AdminLoginForm isDevMode={true} />);
 
-    expect(screen.getByText(/verificación OTP simulada activa/i)).toBeInTheDocument();
+    expect(screen.getByText(/verificación simulada activa/i)).toBeInTheDocument();
     await user.type(screen.getByLabelText("Usuario"), "admin");
     await user.type(screen.getByLabelText("Contraseña"), "dev-only-change-me");
     await user.click(screen.getByRole("button", { name: "Continuar" }));
 
-    const otpInput = await screen.findByLabelText("Código OTP");
+    const otpInput = await screen.findByLabelText("Código de verificación");
     expect(otpInput).toHaveAttribute("inputmode", "numeric");
     expect(otpInput).toHaveAttribute("autocomplete", "one-time-code");
 

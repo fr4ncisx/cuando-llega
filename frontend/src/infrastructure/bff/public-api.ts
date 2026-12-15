@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { ArrivalsResponse } from "@/domain/arrivals";
-import { telemetryAuthBaseUrl, transitBaseUrl } from "@/infrastructure/bff/proxy";
+import {
+  internalServiceToken,
+  pickAllowedSearchParams,
+  telemetryAuthBaseUrl,
+  transitBaseUrl,
+} from "@/infrastructure/bff/proxy";
 
 export const PUBLIC_API_CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -75,10 +80,15 @@ export async function authorizePublicApi(req: NextRequest): Promise<AuthOutcome>
   }
 
   const telemetry = extractVerifyTelemetry(req);
+  const verifyHeaders: Record<string, string> = { "Content-Type": "application/json" };
+  const internalToken = internalServiceToken();
+  if (internalToken) {
+    verifyHeaders["X-Internal-Service-Token"] = internalToken;
+  }
   try {
     const verifyRes = await fetch(`${telemetryAuthBaseUrl()}/v1/developer/keys/verify`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: verifyHeaders,
       body: JSON.stringify({ apiKey, ...telemetry }),
       cache: "no-store",
       signal: AbortSignal.timeout(3000),
@@ -176,16 +186,16 @@ export function validateArrivalsQuery(req: NextRequest): string | null {
   const origin = req.nextUrl.searchParams.get("origin");
   const carrier = req.nextUrl.searchParams.get("carrier");
   const mode = req.nextUrl.searchParams.get("mode");
-  if (origin && !VALID_ORIGINS.has(origin)) return "Invalid origin parameter (use santa_fe or parana)";
+  if (origin && !VALID_ORIGINS.has(origin)) return "Invalid origin parameter; expected santa_fe or parana";
   if (carrier && carrier !== "all" && !CARRIER_SLUG_RE.test(carrier)) return "Invalid carrier slug";
-  if (mode && !VALID_MODES.has(mode)) return "Invalid mode parameter (use all, direct, or route)";
+  if (mode && !VALID_MODES.has(mode)) return "Invalid mode parameter; expected all, direct, or route";
   return null;
 }
 
 export function validateAlertsQuery(req: NextRequest): string | null {
   const origin = req.nextUrl.searchParams.get("origin");
   if (origin && !VALID_ALERT_ORIGINS.has(origin)) {
-    return "Invalid origin parameter (use all, santa_fe, or parana)";
+    return "Invalid origin parameter; expected all, santa_fe, or parana";
   }
   return null;
 }
@@ -196,8 +206,7 @@ export async function forwardPublicTransit(
   quota: VerifiedQuota,
   project?: (data: ArrivalsResponse) => unknown,
 ): Promise<NextResponse> {
-  const search = req.nextUrl.searchParams.toString();
-  const suffix = search ? `?${search}` : "";
+  const suffix = pickAllowedSearchParams(req.nextUrl.searchParams, ["origin", "carrier", "mode", "limit"]);
   const headers: Record<string, string> = {
     ...PUBLIC_API_CORS_HEADERS,
     "X-RateLimit-Limit": String(quota.limit),

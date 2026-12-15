@@ -4,6 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const FROZEN_NOW_ISO = "2026-12-08T15:00:00.000Z";
+const APP_PKG = JSON.parse(readFileSync(resolve(process.cwd(), "package.json"), "utf8")) as { version: string };
 const EMBEDDED_ROUTES = JSON.parse(
   readFileSync(resolve(process.cwd(), "../backend/transit/internal/domain/corridor_routes.json"), "utf8"),
 ) as Record<string, [number, number][]>;
@@ -360,7 +361,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     }
 
     const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(lightBg).toBe("rgb(255, 255, 255)");
+    expect(lightBg).toBe("rgb(248, 250, 252)");
 
     const lightAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(lightAxe.violations).toEqual([]);
@@ -368,7 +369,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
 
     await page.getByRole("button", { name: "Cambiar a modo oscuro" }).click();
     const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(darkBg).toBe("rgb(9, 9, 11)");
+    expect(darkBg).toBe("rgb(11, 17, 32)");
 
     const darkAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(darkAxe.violations).toEqual([]);
@@ -397,7 +398,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect(page.getByText(/En camino/).first()).toBeVisible();
     await expect(page.getByText("+6m atraso")).toBeVisible();
 
-    await page.getByRole("link", { name: "Avisos (1 sin leer)" }).click();
+    await page.getByRole("link", { name: "Avisos: 1 sin leer" }).click();
     await expect(page).toHaveURL(/\/alerts$/);
     await expect(page.getByText("Salidas desde")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Accidente en Ruta Nacional 168" })).toBeVisible();
@@ -472,16 +473,16 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
 
     await modeSwitchGroup.getByRole("button", { name: "Directo" }).click();
     await expect(modeSwitchGroup.getByRole("button", { name: "Directo" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText("Unidades en ruta (2)")).toBeVisible();
+    await expect(page.getByText("Unidades en ruta: 2")).toBeVisible();
     await expect.poll(() => page.locator(".leaflet-overlay-pane path").count()).toBe(2);
 
     await modeSwitchGroup.getByRole("button", { name: "Recorrido" }).click();
     await expect(modeSwitchGroup.getByRole("button", { name: "Recorrido" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText("Unidades en ruta (1)")).toBeVisible();
+    await expect(page.getByText("Unidades en ruta: 1")).toBeVisible();
     await expect(page.getByLabel("Detalle de la unidad seleccionada")).toContainText("21 km/h");
 
     await modeSwitchGroup.getByRole("button", { name: "Todos" }).click();
-    await expect(page.getByText("Unidades en ruta (3)")).toBeVisible();
+    await expect(page.getByText("Unidades en ruta: 3")).toBeVisible();
 
     await page.getByRole("button", { name: "Filtrar por empresa" }).click();
     await expect(page.getByRole("heading", { name: "Filtrar por empresa" })).toBeVisible();
@@ -489,21 +490,21 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.getByRole("button", { name: "Etacer", exact: true }).click();
     await page.getByRole("button", { name: "Aplicar filtros" }).click();
     await expect(page.getByRole("button", { name: "Empresa: Etacer" })).toBeVisible();
-    await expect(page.getByText("Unidades en ruta (2)")).toBeVisible();
+    await expect(page.getByText("Unidades en ruta: 2")).toBeVisible();
 
     await page.getByRole("link", { name: "Horarios", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("img", { name: "Fluviales" })).not.toBeVisible();
-    await page.getByRole("button", { name: "Filtros (1 activos)" }).click();
+    await page.getByRole("button", { name: "Filtros: 1 activos" }).click();
     await page.getByRole("button", { name: "Restablecer" }).click();
     await page.getByRole("button", { name: "Aplicar filtros" }).click();
     await expect(page.getByRole("img", { name: "Fluviales" }).first()).toBeVisible();
 
     await page.getByRole("button", { name: "Salidas desde Paraná" }).click();
-    await expect(page.getByLabel("Próximo servicio")).toContainText("Andén 04");
+    await expect(page.getByLabel("Próxima salida")).toContainText("Andén 04");
     await page.getByRole("button", { name: "Salidas desde Santa Fe" }).click();
-    await expect(page.getByLabel("Próximo servicio")).toContainText("Andén 12");
-    await page.getByRole("button", { name: "Filtros", exact: true }).click();
+    await expect(page.getByLabel("Próxima salida")).toContainText("Andén 12");
+    await page.getByRole("button", { name: "Filtrar salidas", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Filtrar salidas" })).toBeVisible();
 
     const closeFiltersBtn = page.getByRole("button", { name: "Cerrar filtros" });
@@ -558,24 +559,28 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect(page).toHaveURL(/\/info$/);
     await expect(page.getByText("Salidas desde")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Acerca de la aplicación" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Privacidad" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Preferencias" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Soporte" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Desarrolladores" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Para desarrolladores" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.reload();
     await expect(page).toHaveURL(/\/info$/);
     await expect(page.getByText("Salidas desde")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Acerca de la aplicación" })).toBeVisible();
-    await expect(page.getByText("En este dispositivo")).toBeVisible();
-    await expect(page.getByText("Sin nombre ni ubicación")).toBeVisible();
     await expect(page.getByText(/e2e01234/)).toHaveCount(0);
-    await expect(page.getByRole("switch", { name: "Incluir datos técnicos de dispositivo" })).toBeDisabled();
     await expect(page.getByRole("switch", { name: "Guardar últimos horarios sin conexión" })).toHaveAttribute("aria-checked", "true");
     await expect(page.getByRole("switch", { name: "Recordar avisos leídos" })).toHaveAttribute("aria-checked", "true");
     await expect(page.getByText(/sin cuenta|cookies/i)).toHaveCount(0);
     await expect
       .poll(() => page.locator("main > div").evaluate((el) => Number(getComputedStyle(el).opacity)))
       .toBe(1);
+    const generalAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(generalAxe.violations).toEqual([]);
+
+    await page.getByRole("tab", { name: "Privacidad" }).click();
+    await expect(page.getByText("En este dispositivo")).toBeVisible();
+    await expect(page.getByText("Sin nombre ni ubicación")).toBeVisible();
+    await expect(page.getByRole("switch", { name: "Incluir datos técnicos de dispositivo" })).toBeDisabled();
     const privAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(privAxe.violations).toEqual([]);
 
@@ -590,16 +595,34 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect.poll(() => telemetryRequests.length).toBe(1);
     await page.getByRole("link", { name: "Horarios", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("heading", { name: "Próximo servicio" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Próxima salida" })).toBeVisible();
     await page.goto("/schedules");
-    await expect(page.getByRole("heading", { name: "Próximo servicio" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Próxima salida" })).toBeVisible();
   });
 
   test("error views for 404 and service unavailable render cleanly without scroll", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/ruta-que-no-existe");
+    await expect(page.getByText("HTTP 404")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "No encontramos esta página" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Volver a horarios" })).toBeVisible();
+
+    await page.goto("/offline");
+    await expect(page.getByRole("heading", { name: "Sin conexión a internet" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Volver a intentar" })).toBeVisible();
+    const offlineAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(offlineAxe.violations).toEqual([]);
+
+    await page.goto("/developers/ruta-inexistente");
+    await expect(page.getByText("HTTP 404")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No encontramos esta ruta del portal" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Referencia API" })).toBeVisible();
+    const devNotFoundAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(devNotFoundAxe.violations).toEqual([]);
 
     await page.addInitScript(() => {
       window.localStorage.setItem("cuandollega:telemetry-consent:v1", "rejected");
@@ -630,7 +653,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.getByLabel("Contraseña").fill("dev-only-change-me");
     await page.getByRole("button", { name: "Continuar" }).click();
 
-    await expect(page.getByLabel("Código OTP")).toBeVisible();
+    await expect(page.getByLabel("Código de verificación")).toBeVisible();
     const storageCounts = await page.evaluate(() => ({
       ls: window.localStorage.length,
       ss: window.sessionStorage.length,
@@ -647,11 +670,28 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     });
     await mockPublicAPIs(page);
 
+    await page.route("**/api/developer/me", async (route) => {
+      await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "unauthorized" }) });
+    });
+
     await page.goto("/info");
     const apiLink = page.locator('a[href^="http://developers."]');
     await expect(apiLink).toBeVisible();
     const apiBox = await apiLink.boundingBox();
     expect(apiBox?.height ?? 0).toBeGreaterThanOrEqual(48);
+
+    await apiLink.click();
+    await expect(page.getByRole("heading", { name: "API Pública v1" })).toBeVisible();
+    expect(new URL(page.url()).hostname).toBe("developers.localhost");
+
+    await page.getByRole("link", { name: "Referencia API" }).click();
+    await expect(page.getByRole("heading", { name: "Autenticación con API Key" })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/docs");
+
+    await page.getByRole("button", { name: "Volver" }).click();
+    await page.waitForURL((url) => url.hostname !== "developers.localhost" && url.pathname === "/info");
+    expect(new URL(page.url()).hostname).not.toBe("developers.localhost");
+    expect(new URL(page.url()).pathname).toBe("/info");
 
     await page.goto("/map");
     await expect(page.locator(".cl-terminal-marker").first()).toBeVisible();
@@ -787,17 +827,45 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.goto("/developers");
     expect(new URL(page.url()).hostname).toBe("developers.localhost");
     await expect(page.getByRole("heading", { name: "API Pública v1" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Volver a horarios" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Volver" })).toBeVisible();
     await expect(page.getByText("Inicio", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("V20261208", { exact: true })).toBeVisible();
+    await expect(page.locator("header").getByText(APP_PKG.version, { exact: true })).toHaveCount(0);
+    const footerVersion = page.locator("footer").getByText(APP_PKG.version, { exact: true });
+    await expect(footerVersion).toBeVisible();
+    const layoutBoxes = await page.evaluate(() => {
+      const overview = document.querySelector('section[aria-label="Resumen de la API"]')?.getBoundingClientRect();
+      const loginTab = document.querySelector('[role="tablist"][aria-label="Acceso desarrolladores"]')?.getBoundingClientRect();
+      const footer = document.querySelector("footer")?.getBoundingClientRect();
+      return {
+        overviewX: overview?.x ?? 0,
+        authX: loginTab?.x ?? 0,
+        footerBottom: footer?.bottom ?? 0,
+      };
+    });
+    expect(layoutBoxes.overviewX).toBeLessThan(layoutBoxes.authX);
+    expect(layoutBoxes.footerBottom).toBeGreaterThanOrEqual(760);
     await expect(page.getByText("Soporte ante fallas")).toHaveCount(0);
     await expect(page.getByText("Referencia OpenAPI v1")).toHaveCount(0);
     await expect(page.getByText("/api/v1/arrivals")).toHaveCount(0);
+
+    await expect(page.getByRole("tab", { name: "Iniciar sesión" })).toHaveAttribute("aria-selected", "true");
+    await page.getByLabel(/Email/).fill("asd");
+    await page.getByRole("button", { name: "Iniciar sesión" }).click();
+    await expect(page.getByText("Ingresá un correo válido con formato nombre@dominio.com.")).toBeVisible();
+    await expect(page.getByText("Ingresá tu contraseña.")).toBeVisible();
+
+    await page.getByRole("tab", { name: "Crear cuenta" }).click();
     await expect(page.getByText(/Campos obligatorios/)).toBeVisible();
+    await expect(page.getByText("Paso 1 de 2")).toBeVisible();
     await expect(page.getByPlaceholder("Ej. Equipo Movilidad Santa Fe")).toBeVisible();
     await expect(page.getByPlaceholder("Mínimo 12 caracteres")).toBeVisible();
     await expect(page.getByPlaceholder("Repetí tu contraseña")).toBeVisible();
-    await expect(page.getByText("Protección anti-bots verificada")).toBeVisible();
+
+    const stepOneHeight = await page.evaluate(() => {
+      const form = document.querySelector("form");
+      return form?.closest("section")?.getBoundingClientRect().height ?? 0;
+    });
+    expect(stepOneHeight).toBeLessThan(640);
 
     const clipboardBlocked = await page.evaluate(() => {
       const emailInput = document.getElementById("dev-email") as HTMLInputElement;
@@ -820,14 +888,22 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.getByLabel(/Email/).fill("dev@santafe.gob.ar");
     await page.getByPlaceholder("Mínimo 12 caracteres").fill("ClaveSegura2026!");
     await page.getByPlaceholder("Repetí tu contraseña").fill("OtraClave2026!");
-    await page.getByLabel(/Organización o proyecto/).fill("Observatorio Santa Fe");
-    await page.getByLabel(/Motivo de uso/).fill("Tablero informativo en paradas urbanas");
-    await page.getByLabel(/Acepto los límites de uso gratuito/).check();
-    await page.getByRole("button", { name: /Registrarme/ }).click();
-    await expect(page.getByText(/Completá todos los requisitos de seguridad/i)).toBeVisible();
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.getByText("Las contraseñas no coinciden.")).toBeVisible();
 
     await page.getByPlaceholder("Repetí tu contraseña").fill("ClaveSegura2026!");
-    await page.getByRole("button", { name: /Registrarme/ }).click();
+    await page.getByRole("button", { name: "Continuar" }).click();
+
+    await expect(page.getByText("Paso 2 de 2")).toBeVisible();
+    await expect(page.getByText("Protección anti-bots verificada")).toBeVisible();
+    await page.getByRole("button", { name: "Atrás" }).click();
+    await expect(page.getByLabel(/Nombre o equipo/)).toHaveValue("Equipo Movilidad");
+    await page.getByRole("button", { name: "Continuar" }).click();
+
+    await page.getByLabel(/Organización o proyecto/).fill("Observatorio Santa Fe");
+    await page.getByLabel(/Motivo de uso/).fill("Tablero informativo en paradas urbanas");
+    await page.getByLabel(/Acepto la cuota gratuita de/).check();
+    await page.getByRole("button", { name: "Crear cuenta" }).click();
 
     await expect(page.getByText("Equipo Movilidad")).toBeVisible();
     await expect(page.getByText("Observatorio Santa Fe")).toBeVisible();
@@ -839,13 +915,25 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
       acceptedTerms: true,
     });
     expect(capturedDeviceFingerprintHeader).toMatch(/^[0-9a-f]{64}$/);
-    await expect(page.getByRole("heading", { name: "Autenticación y Headers" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Ciclo GPS, Precisión y Fallback" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Límites y Detección Automática de Abuso" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Buenas Prácticas de Integración" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Referencia OpenAPI v1" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Consola interactiva" })).toBeVisible();
+    await page.getByRole("button", { name: "Autenticación" }).click();
+    await expect(page.getByRole("heading", { name: "Autenticación con API Key" })).toBeVisible();
+    const gpsBtn = page.getByRole("button", { name: "Tiempos y GPS" });
+    await gpsBtn.scrollIntoViewIfNeeded();
+    const scrollBeforeClick = await page.evaluate(() => window.scrollY);
+    await gpsBtn.click();
+    await expect(page.getByRole("heading", { name: "Cómo calculamos los tiempos y el GPS" })).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBeforeClick);
 
+    await page.getByRole("button", { name: "Cuotas y límites" }).click();
+    await expect(page.getByRole("heading", { name: "Cuota gratuita y protección automática" })).toBeVisible();
+    await page.getByRole("button", { name: "Recomendaciones" }).click();
+    await expect(page.getByRole("heading", { name: "Recomendaciones de integración" })).toBeVisible();
+
+    await page.getByRole("button", { name: /arrivals/i }).click();
+    await expect(page.getByText("/api/v1/arrivals").first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Probar solicitud" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Mi Cuenta y API Key" }).click();
     await page.getByLabel(/Nombre de aplicación o proyecto/).fill("Panel Ciudad");
     await page.getByRole("button", { name: "Generar nueva API Key" }).click();
 
@@ -855,6 +943,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     ).toBeVisible();
     await expect(page.getByText("1/1 activas")).toBeVisible();
     await expect(page.getByRole("button", { name: /Límite de 1 key activa alcanzado/ })).toBeDisabled();
+    await expect(page.locator("section#api-key")).toHaveCSS("opacity", "1");
 
     const authAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(authAxe.violations).toEqual([]);
@@ -920,25 +1009,40 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.goto("/developers/docs");
     expect(new URL(page.url()).hostname).toBe("developers.localhost");
     expect(new URL(page.url()).pathname).toBe("/docs");
-    await expect(page.getByRole("tab", { name: "Ya tengo cuenta" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Referencia OpenAPI v1" })).toHaveCount(0);
-    await expect(page.getByLabel("Tu API key para probar")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Autenticación" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tiempos y GPS" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Próximos arribos/i })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Cómo empezar" })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Iniciar sesión" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Probar solicitud" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Ingresá o creá tu cuenta/ })).toBeVisible();
 
-    signedIn = true;
-    await page.reload();
-    const keyInput = page.getByLabel("Tu API key para probar");
+    const gpsBtn = page.getByRole("button", { name: "Tiempos y GPS" });
+    await gpsBtn.scrollIntoViewIfNeeded();
+    const scrollBeforeClick = await page.evaluate(() => window.scrollY);
+    await gpsBtn.click();
+    await expect(page.getByRole("heading", { name: "Cómo calculamos los tiempos y el GPS" })).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBeforeClick);
+
+    await page.getByRole("button", { name: /Próximos arribos/i }).click();
+    await expect(page.getByRole("columnheader", { name: "Parámetro" })).toBeVisible();
+
+    const keyInput = page.getByLabel("API Key en memoria");
     await expect(keyInput).toBeVisible();
     await keyInput.fill(`cl_dev_${"e".repeat(64)}`);
 
-    await expect(page.getByText("Esquema de respuesta 200 OK").first()).toBeVisible();
+    await page.getByRole("tab", { name: /^Campos/ }).click();
     await expect(page.getByText("etaMinutes", { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Respuestas de Error" }).first()).toBeVisible();
+    await page.getByRole("tab", { name: /^Errores/ }).click();
     await expect(page.getByText("429", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("500", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("502", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("503", { exact: true }).first()).toBeVisible();
     await page.getByRole("tab", { name: "Python" }).click();
     await expect(page.getByLabel("Ejemplo python")).toContainText("requests.get");
 
     await page.getByLabel("origin").selectOption("parana");
-    await page.getByRole("button", { name: "Probar" }).click();
+    await page.getByRole("button", { name: "Enviar prueba" }).click();
     await expect(page.getByText("HTTP 200")).toBeVisible();
     await expect(page.getByText("x-ratelimit-remaining", { exact: true })).toBeVisible();
     expect(capturedApiKeyHeader).toBe(`cl_dev_${"e".repeat(64)}`);
@@ -1020,12 +1124,15 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.getByRole("link", { name: /Reportar una falla/i }).click();
     await expect(page).toHaveURL(/\/report$/);
     await expect(page.getByRole("heading", { name: "Reportar falla" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Volver a horarios" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Volver atrás" })).toBeVisible();
     await expect(page.getByText("Inicio", { exact: true })).toHaveCount(0);
     await expect(page.getByText(/e2e01234/)).toHaveCount(0);
 
     const reportAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(reportAxe.violations).toEqual([]);
+
+    await page.getByRole("button", { name: "Enviar reporte" }).click();
+    await expect(page.getByText("Contanos qué pasó usando entre 10 y 500 caracteres.")).toBeVisible();
 
     await page.getByRole("radio", { name: "Mapa" }).click();
     await page
@@ -1038,7 +1145,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     expect(capturedReports.length).toBe(1);
     const capturedReport = capturedReports[0]!;
     expect(capturedReport.clientHash).toBe("e2e0123456789abcdef0123456789abcdef0123456789abcdef0123456789abc");
-    expect(capturedReport.appVersion).toBe("V20261208");
+    expect(capturedReport.appVersion).toBe(APP_PKG.version);
     expect(capturedReport.category).toBe("map");
     expect(capturedReport.route).toBe("/report");
     expect(String(capturedReport.challengeNonce ?? "").length).toBeGreaterThanOrEqual(1);

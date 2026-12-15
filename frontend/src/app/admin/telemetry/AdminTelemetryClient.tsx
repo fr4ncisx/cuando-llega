@@ -172,16 +172,17 @@ export function AdminTelemetryClient({
 
   return (
     <main className="flex flex-1 flex-col gap-5">
-      <header className="flex items-center justify-between gap-2">
-        <div>
+      <header className="cl-header-band flex items-center justify-between gap-3 rounded-2xl border border-[var(--cl-accent)]/25 px-4 py-3.5">
+        <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl font-bold uppercase">Picos de Demanda</h1>
-          <p className="inline-flex items-center gap-1.5 text-xs text-[var(--cl-muted)]">
-            <span>{peaks.from}</span>
-            <ArrowRight aria-hidden="true" className="h-3 w-3 shrink-0" />
-            <span>{peaks.to}</span>
-            <span aria-hidden="true">|</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--cl-muted)]">
+            <span className="inline-flex items-center gap-1.5">
+              <span>{peaks.from}</span>
+              <ArrowRight aria-hidden="true" className="h-3 w-3 shrink-0" />
+              <span>{peaks.to}</span>
+            </span>
             <span>{peaks.timezone}</span>
-          </p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
@@ -222,15 +223,15 @@ export function AdminTelemetryClient({
       </div>
 
       <section className="grid grid-cols-2 gap-3">
-        <div className="rounded-xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-4">
+        <div className="cl-hero-surface rounded-xl border border-[var(--cl-accent)]/35 p-4">
           <p className="text-xs text-[var(--cl-muted)]">Eventos totales</p>
           <p className="font-display text-3xl font-bold text-[var(--cl-accent)]">
             {loading ? "..." : peaks.totalEvents}
           </p>
         </div>
-        <div className="rounded-xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-4">
+        <div className="cl-hero-surface rounded-xl border border-[var(--cl-accent)]/35 p-4">
           <p className="text-xs text-[var(--cl-muted)]">Hora pico</p>
-          <p className="font-display text-3xl font-bold">
+          <p className="font-display text-3xl font-bold text-[var(--cl-fallback)]">
             {String(peakHour.hour).padStart(2, "0")}:00
           </p>
         </div>
@@ -303,7 +304,7 @@ export function AdminTelemetryClient({
 
         <div className="flex flex-col gap-2">
           <h3 className="text-xs font-semibold uppercase text-[var(--cl-muted)]">
-            Cuentas con strikes ({abuse.accounts.length})
+            Cuentas con alertas de uso: {abuse.accounts.length}
           </h3>
           {abuse.accounts.length === 0 ? (
             <p className="text-xs text-[var(--cl-muted)]">Sin cuentas sancionadas o suspendidas.</p>
@@ -345,7 +346,7 @@ export function AdminTelemetryClient({
 
         <div className="flex flex-col gap-2">
           <h3 className="text-xs font-semibold uppercase text-[var(--cl-muted)]">
-            Bloqueos IP y fingerprints activos ({abuse.activeBans.length})
+            Bloqueos IP y fingerprints activos: {abuse.activeBans.length}
           </h3>
           {abuse.activeBans.length === 0 ? (
             <p className="text-xs text-[var(--cl-muted)]">Sin bloqueos activos por IP o huella digital.</p>
@@ -378,7 +379,7 @@ export function AdminTelemetryClient({
         {abuse.recentEvents.length > 0 ? (
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold uppercase text-[var(--cl-muted)]">
-              Incidentes recientes ({abuse.recentEvents.length})
+              Incidentes recientes: {abuse.recentEvents.length}
             </h3>
             <ul className="flex flex-col gap-1.5 text-[11px] text-[var(--cl-muted)]">
               {abuse.recentEvents.slice(0, 10).map((ev) => (

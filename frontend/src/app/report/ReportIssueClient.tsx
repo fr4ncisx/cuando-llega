@@ -2,6 +2,7 @@
 
 import { ArrowLeft, CheckCircle2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import {
   APP_VERSION,
@@ -23,12 +24,14 @@ const REPORT_CATEGORIES: ReadonlyArray<{ value: BugReportCategory; label: string
 ];
 
 export function ReportIssueClient() {
+  const router = useRouter();
   const [clientHash, setClientHash] = useState<string | null>(null);
   const [category, setCategory] = useState<BugReportCategory>("schedules");
   const [description, setDescription] = useState("");
   const [website, setWebsite] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [descriptionError, setDescriptionError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<BugReportReceipt | null>(null);
 
   useEffect(() => {
@@ -51,9 +54,11 @@ export function ReportIssueClient() {
     e.preventDefault();
     setErrorMsg(null);
     if (trimmedLen < 10 || trimmedLen > 500) {
-      setErrorMsg("Contanos qué pasó usando entre 10 y 500 caracteres.");
+      setDescriptionError("Contanos qué pasó usando entre 10 y 500 caracteres.");
+      document.getElementById("report-description")?.focus();
       return;
     }
+    setDescriptionError(null);
 
     setSubmitting(true);
     try {
@@ -99,15 +104,22 @@ export function ReportIssueClient() {
 
   return (
     <main className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 pb-6 pt-3">
-      <header className="flex shrink-0 items-center justify-between gap-3">
-        <Link
-          href="/"
-          aria-label="Volver a horarios"
-          title="Volver a horarios"
+      <header className="cl-header-band flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-[var(--cl-accent)]/25 px-3 py-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            if (window.history.length > 1) {
+              router.back();
+            } else {
+              router.push("/");
+            }
+          }}
+          aria-label="Volver atrás"
+          title="Volver atrás"
           className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
         >
           <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.1} />
-        </Link>
+        </button>
         <h1 className="font-display min-w-0 truncate text-lg font-bold tracking-tight text-[var(--cl-text)]">
           Reportar falla
         </h1>
@@ -203,7 +215,7 @@ export function ReportIssueClient() {
             </div>
           </fieldset>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="report-description" className="text-xs font-semibold text-[var(--cl-text)]">
                 Contanos brevemente qué pasó <span className="text-[var(--cl-accent)]">*</span>
@@ -212,16 +224,28 @@ export function ReportIssueClient() {
             </div>
             <textarea
               id="report-description"
-              required
               aria-required="true"
+              aria-invalid={Boolean(descriptionError)}
+              aria-describedby={descriptionError ? "report-description-error" : undefined}
               rows={5}
-              minLength={10}
               maxLength={500}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                if (descriptionError) setDescriptionError(null);
+              }}
               placeholder="Ej. El micro de las 19:15 sigue figurando en camino hace varios minutos sin actualizar."
-              className="rounded-2xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] p-3.5 text-sm leading-relaxed text-[var(--cl-text)] placeholder:text-[var(--cl-muted)]/75 focus:border-[var(--cl-accent)] focus:outline-none"
+              className={`rounded-2xl border bg-[var(--cl-surface)] p-3.5 text-sm leading-relaxed text-[var(--cl-text)] placeholder:text-[var(--cl-muted)]/75 focus:outline-none ${
+                descriptionError
+                  ? "border-[var(--cl-danger)]"
+                  : "border-[var(--cl-border)]/60 focus:border-[var(--cl-accent)]"
+              }`}
             />
+            {descriptionError ? (
+              <p id="report-description-error" role="alert" className="text-[11px] font-medium text-[var(--cl-danger)]">
+                {descriptionError}
+              </p>
+            ) : null}
           </div>
 
           <button

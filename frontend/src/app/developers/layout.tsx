@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { DevelopersShell } from "./DevelopersShell";
 
 export const metadata: Metadata = {
   title: "Portal API — CuandoLlega",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function DevelopersLayout({ children }: { children: ReactNode }) {
-  return <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4">{children}</div>;
+  return <DevelopersShell>{children}</DevelopersShell>;
 }
