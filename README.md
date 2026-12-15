@@ -157,8 +157,16 @@ Set these variables in `.env` based on `.env.example`.
 
 1. Run `bun run dev` to start PostgreSQL in Docker and run `transit` on port `8081`, `telemetry-auth` on port `8082`, and `frontend` on port `3000`.
 2. Open `http://localhost:3000` in your browser to inspect live arrivals, corridor map, and alerts.
-3. Open `http://developers.localhost:3000` in your browser to generate API keys and test `/api/v1/arrivals`, `/api/v1/alerts`, and `/api/v1/corridor`. When running exclusively with `APP_ENV=development`, migrations seed a test developer account (`dev@cuandollega.local` / `DevPassword!2026`); this bootstrap account is never created in `production`.
+3. Open `http://developers.localhost:3000` in your browser to generate API keys and test `/api/v1/arrivals`, `/api/v1/alerts`, and `/api/v1/corridor`.
 4. Run `bun run down` when finished to stop and remove Docker containers and volumes.
+
+> [!NOTE]
+> **Development-Only Test Developer Account (`APP_ENV=development` only)**
+> When running locally with `APP_ENV=development`, database migrations automatically seed a test developer account so you can sign in and issue API keys immediately. This account is **never** created when `APP_ENV=production`.
+>
+> | Portal | Email | Password | Profile |
+> |---|---|---|---|
+> | `http://developers.localhost:3000` | `dev@cuandollega.local` | `DevPassword!2026` | `APP_ENV=development` only |
 
 ### Verification Commands
 

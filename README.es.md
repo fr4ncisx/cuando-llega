@@ -157,8 +157,16 @@ Configurá estas variables en `.env` tomando como base `.env.example`.
 
 1. Ejecutá `bun run dev` para iniciar PostgreSQL en Docker junto con `transit` en el puerto `8081`, `telemetry-auth` en `8082` y `frontend` en `3000`.
 2. Abrí `http://localhost:3000` en tu navegador para consultar arribos, mapa del corredor y avisos.
-3. Abrí `http://developers.localhost:3000` en tu navegador para generar API keys y probar `/api/v1/arrivals`, `/api/v1/alerts` y `/api/v1/corridor`. Exclusivamente con el perfil `APP_ENV=development`, las migraciones crean una cuenta de prueba (`dev@cuandollega.local` / `DevPassword!2026`); nunca se crea en `production`.
+3. Abrí `http://developers.localhost:3000` en tu navegador para generar API keys y probar `/api/v1/arrivals`, `/api/v1/alerts` y `/api/v1/corridor`.
 4. Ejecutá `bun run down` al finalizar para detener y eliminar contenedores y volúmenes Docker.
+
+> [!NOTE]
+> **Cuenta de prueba para desarrolladores (exclusiva de `APP_ENV=development`)**
+> Al iniciar localmente con `APP_ENV=development`, las migraciones crean automáticamente una cuenta de prueba para iniciar sesión y generar API keys sin pasos extra. Esta cuenta **nunca** se crea cuando `APP_ENV=production`.
+>
+> | Portal | Email | Contraseña | Perfil |
+> |---|---|---|---|
+> | `http://developers.localhost:3000` | `dev@cuandollega.local` | `DevPassword!2026` | Solo `APP_ENV=development` |
 
 ### Comandos de verificación
 
