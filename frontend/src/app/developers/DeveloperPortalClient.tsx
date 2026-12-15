@@ -5,26 +5,34 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Copy,
   Eye,
   EyeOff,
-  KeyRound,
   LogOut,
-  Plus,
   RefreshCw,
   ShieldCheck,
-  Trash2,
 } from "lucide-react";
 import * as m from "motion/react-m";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { buildPassengerOrigin } from "@/domain/developers-url";
 import { isValidEmailAddress, localizeAuthError } from "@/domain/auth-errors";
-import { solvePowChallenge } from "@/domain/pow-challenge";
-import { buildDeveloperSecurityHeaders } from "@/domain/device-fingerprint";
+import { evaluatePasswordChecks } from "@/domain/developer-validation";
+import {
+  createDeveloperKey,
+  fetchAndSolveDeveloperChallenge,
+  fetchDeveloperSession,
+  loginDeveloperAccount,
+  logoutDeveloperAccount,
+  registerDeveloperAccount,
+  revokeDeveloperKey,
+  type DeveloperAccount,
+  type DeveloperAPIKeyItem,
+} from "@/infrastructure/developer-api";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { SupportCornerBadge } from "@/presentation/components/SupportCornerBadge";
 import { ThemeToggle } from "@/presentation/components/ThemeToggle";
+import { FieldError, RequiredMark } from "@/presentation/components/developers/DeveloperFormPrimitives";
+import { DeveloperKeysSection } from "@/presentation/components/developers/DeveloperKeysSection";
 import { DeveloperConsoleSidebar } from "./docs/DeveloperConsoleSidebar";
 import { DeveloperDocsSections, type DocsTab, PUBLIC_ENDPOINTS } from "./docs/DeveloperDocsSections";
 import { TurnstileWidget } from "./TurnstileWidget";
@@ -45,76 +53,6 @@ const ENDPOINT_TITLES: Record<string, string> = {
   alerts: "Avisos viales",
   corridor: "Trazas y empresas",
 };
-
-interface DeveloperAccount {
-  id: string;
-  email: string;
-  displayName: string;
-  organization?: string;
-  intendedUse?: string;
-  acceptedTermsAt?: string;
-  strikeCount?: number;
-  lastStrikeReason?: string;
-  lastStrikeAt?: string | null;
-  cooldownUntil?: string | null;
-  suspendedAt?: string | null;
-  suspensionReason?: string;
-  createdAt: string;
-}
-
-interface DeveloperAPIKeyItem {
-  id: string;
-  name: string;
-  keyPrefix: string;
-  createdAt: string;
-  lastUsedAt?: string | null;
-  revokedAt?: string | null;
-}
-
-interface MePayload {
-  developer: DeveloperAccount;
-  keys: DeveloperAPIKeyItem[];
-  maxActiveKeys: number;
-  rateLimitPerMin: number;
-}
-
-interface ChallengePayload {
-  token: string;
-  salt: string;
-  difficulty: number;
-  expiresAt: string;
-  turnstileRequired?: boolean;
-}
-
-function formatShortDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "--";
-  return new Intl.DateTimeFormat("es-AR", {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(d);
-}
-
-function RequiredMark() {
-  return (
-    <span aria-hidden="true" className="ml-0.5 text-[var(--cl-accent)]">
-      *
-    </span>
-  );
-}
-
-function FieldError({ id, message }: Readonly<{ id: string; message?: string }>) {
-  if (!message) return null;
-  return (
-    <p id={id} role="alert" className="flex items-center gap-1.5 text-[11px] font-medium leading-snug text-[var(--cl-danger)]">
-      <AlertCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-      <span>{message}</span>
-    </p>
-  );
-}
 
 export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "portal" | "docs" }>) {
   const [loading, setLoading] = useState(mode !== "docs");
@@ -168,21 +106,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
   }, []);
 
   const passwordChecks = useMemo(
-    () => [
-      { id: "len", label: "Al menos 12 caracteres", met: password.length >= 12 },
-      {
-        id: "case",
-        label: "Mayúscula y minúscula",
-        met: /[A-ZÁÉÍÓÚÑ]/.test(password) && /[a-záéíóúñ]/.test(password),
-      },
-      { id: "digit", label: "Al menos un número del 0 al 9", met: /\d/.test(password) },
-      { id: "sym", label: "Un símbolo como ! @ # $ %", met: /[^A-Za-z0-9\s]/.test(password) },
-      {
-        id: "match",
-        label: "Las contraseñas coinciden",
-        met: password.length > 0 && password === confirmPassword,
-      },
-    ],
+    () => evaluatePasswordChecks(password, confirmPassword),
     [password, confirmPassword],
   );
 
@@ -196,16 +120,14 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
     setChallengeToken("");
     setChallengeNonce("");
     try {
-      const res = await fetch("/api/developer/challenge", { cache: "no-store" });
-      if (!res.ok) {
+      const solved = await fetchAndSolveDeveloperChallenge();
+      if (!solved) {
         setChallengeStatus("error");
         return;
       }
-      const data = (await res.json()) as ChallengePayload;
-      setTurnstileRequired(Boolean(data.turnstileRequired));
-      const nonce = await solvePowChallenge(data.salt, data.difficulty);
-      setChallengeToken(data.token);
-      setChallengeNonce(nonce);
+      setTurnstileRequired(solved.turnstileRequired);
+      setChallengeToken(solved.token);
+      setChallengeNonce(solved.nonce);
       setChallengeStatus("ready");
     } catch {
       setChallengeStatus("error");
@@ -215,13 +137,12 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
   const loadSession = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/developer/me", { cache: "no-store" });
-      if (!res.ok) {
+      const data = await fetchDeveloperSession();
+      if (!data) {
         setDeveloper(null);
         setKeys([]);
         return;
       }
-      const data = (await res.json()) as MePayload;
       setDeveloper(data.developer);
       setKeys(Array.isArray(data.keys) ? data.keys : []);
       if (typeof data.maxActiveKeys === "number") setMaxActiveKeys(data.maxActiveKeys);
@@ -360,31 +281,23 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
     }
 
     setSubmitting(true);
-    const endpoint = authTab === "register" ? "/api/developer/register" : "/api/developer/auth/login";
-    const body =
-      authTab === "register"
-        ? {
-            email,
-            displayName,
-            organization,
-            intendedUse,
-            acceptedTerms,
-            password,
-            confirmPassword,
-            challengeToken,
-            challengeNonce,
-            turnstileToken,
-            website: websiteTrap,
-          }
-        : { email, password };
-
     try {
-      const securityHeaders = await buildDeveloperSecurityHeaders();
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...securityHeaders },
-        body: JSON.stringify(body),
-      });
+      const res =
+        authTab === "register"
+          ? await registerDeveloperAccount({
+              email,
+              displayName,
+              organization,
+              intendedUse,
+              acceptedTerms,
+              password,
+              confirmPassword,
+              challengeToken,
+              challengeNonce,
+              turnstileToken,
+              website: websiteTrap,
+            })
+          : await loginDeveloperAccount(email, password);
       if (!res.ok) {
         const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
         setErrorMsg(localizeAuthError(errBody?.error, "No se pudo completar la autenticación."));
@@ -426,12 +339,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
     clearFieldError("newKeyName");
     setSubmitting(true);
     try {
-      const securityHeaders = await buildDeveloperSecurityHeaders();
-      const res = await fetch("/api/developer/keys", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...securityHeaders },
-        body: JSON.stringify({ name: newKeyName }),
-      });
+      const res = await createDeveloperKey(newKeyName);
       const payload = (await res.json().catch(() => null)) as {
         error?: string;
         plaintextKey?: string;
@@ -458,9 +366,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
   const handleRevokeKey = async (id: string) => {
     setErrorMsg(null);
     try {
-      const res = await fetch(`/api/developer/keys/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
+      const res = await revokeDeveloperKey(id);
       if (!res.ok) {
         const payload = (await res.json().catch(() => null)) as { error?: string } | null;
         setErrorMsg(localizeAuthError(payload?.error, "No se pudo revocar la API Key."));
@@ -476,7 +382,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
     setErrorMsg(null);
     setCreatedPlaintext(null);
     setChallengeStatus("idle");
-    await fetch("/api/developer/auth/logout", { method: "POST" }).catch(() => null);
+    await logoutDeveloperAccount().catch(() => null);
     setDeveloper(null);
     setKeys([]);
   };
@@ -732,153 +638,25 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                 <span>{errorMsg}</span>
               </div>
             ) : null}
-            <section
-              id="api-key"
-              className="scroll-mt-6 flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-base font-bold text-[var(--cl-text)]">{developer.displayName}</p>
-                  {developer.organization ? (
-                    <p className="truncate text-xs text-[var(--cl-muted)]">{developer.organization}</p>
-                  ) : null}
-                  <p className="truncate text-xs text-[var(--cl-muted)]">{developer.email}</p>
-                </div>
-                <span className="rounded-full border border-[var(--cl-border)]/60 bg-[var(--cl-bg)] px-3 py-1 text-xs font-medium text-[var(--cl-muted)]">
-                  {activeKeyCount}/{maxActiveKeys} activas
-                </span>
-              </div>
-
-              {developer.suspendedAt ? (
-                <div
-                  role="alert"
-                  className="flex flex-col gap-1.5 rounded-xl border-2 border-[var(--cl-danger)] bg-[var(--cl-bg)] p-4"
-                >
-                  <h2 className="text-xs font-bold uppercase tracking-wide text-[var(--cl-danger)]">
-                    Cuenta suspendida por abuso (Strike 2)
-                  </h2>
-                  <p className="text-xs leading-relaxed text-[var(--cl-text)]">
-                    {developer.suspensionReason ||
-                      "Se detectó reincidencia de abuso automático. Tus API keys fueron revocadas y tu acceso quedó bloqueado."}
-                  </p>
-                </div>
-              ) : developer.strikeCount === 1 ? (
-                <div
-                  role="status"
-                  className="flex flex-col gap-1.5 rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] p-4"
-                >
-                  <h2 className="text-xs font-bold uppercase tracking-wide text-[var(--cl-accent)]">
-                    Advertencia activa (Strike 1 de 2)
-                  </h2>
-                  <p className="text-xs leading-relaxed text-[var(--cl-text)]">
-                    {developer.lastStrikeReason || "Se detectó tráfico anómalo reciente en tu API key."}
-                  </p>
-                  <p className="text-[11px] text-[var(--cl-muted)]">
-                    Una reincidencia suspenderá la cuenta de forma automática y bloqueará tu IP y dispositivo.
-                  </p>
-                </div>
-              ) : null}
-
-              {createdPlaintext ? (
-                <div
-                  aria-live="polite"
-                  className="flex flex-col gap-2.5 rounded-xl border-2 border-[var(--cl-accent)] bg-[var(--cl-bg)] p-4"
-                >
-                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--cl-accent)]">
-                    <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
-                    <span>Guardá tu nueva API Key ahora; no vuelve a mostrarse</span>
-                  </div>
-                  <code className="break-all rounded-lg border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-2.5 font-mono text-xs text-[var(--cl-text)]">
-                    {createdPlaintext}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopy(createdPlaintext)}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--cl-accent)] px-4 text-xs font-bold text-[var(--cl-accent-fg)]"
-                  >
-                    {copiedSecret ? <Check aria-hidden="true" className="h-4 w-4" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
-                    <span>{copiedSecret ? "Key copiada" : "Copiar API Key"}</span>
-                  </button>
-                </div>
-              ) : null}
-
-              <form noValidate onSubmit={handleCreateKey} className="flex flex-col gap-2.5">
-                <label htmlFor="new-api-key-name" className="text-xs font-semibold text-[var(--cl-text)]">
-                  Nombre de aplicación o proyecto
-                  <RequiredMark />
-                </label>
-                <div className="flex flex-col gap-2.5 sm:flex-row">
-                  <input
-                    id="new-api-key-name"
-                    name="keyName"
-                    type="text"
-                    maxLength={64}
-                    disabled={createKeyBlocked}
-                    placeholder="Ej. Tablero municipal"
-                    value={newKeyName}
-                    aria-invalid={Boolean(fieldErrors.newKeyName)}
-                    aria-describedby={fieldErrors.newKeyName ? "new-api-key-name-error" : undefined}
-                    onChange={(e) => {
-                      setNewKeyName(e.target.value);
-                      clearFieldError("newKeyName");
-                    }}
-                    className={`min-h-[44px] flex-1 rounded-xl border bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] disabled:opacity-60 ${
-                      fieldErrors.newKeyName ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
-                    }`}
-                  />
-                  <button
-                    type="submit"
-                    disabled={createKeyBlocked}
-                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--cl-accent)] px-4 text-xs font-bold text-[var(--cl-accent-fg)] disabled:opacity-50"
-                  >
-                    <Plus aria-hidden="true" className="h-4 w-4" />
-                    <span>{createKeyButtonText}</span>
-                  </button>
-                </div>
-                <FieldError id="new-api-key-name-error" message={fieldErrors.newKeyName} />
-              </form>
-
-              {keys.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-[var(--cl-border)]/70 px-3 py-3 text-center text-xs text-[var(--cl-muted)]">
-                  Todavía no generaste ninguna API Key.
-                </p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {keys.map((key) => {
-                    const isRevoked = Boolean(key.revokedAt);
-                    return (
-                      <li
-                        key={key.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-bg)] p-3"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <KeyRound aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[var(--cl-accent)]" />
-                            <span className="truncate text-xs font-bold text-[var(--cl-text)]">{key.name}</span>
-                          </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[var(--cl-muted)]">
-                            <span>{key.keyPrefix}…</span>
-                            <span>{isRevoked ? "Revocada" : "Activa"}</span>
-                            <span>{formatShortDate(key.createdAt)}</span>
-                          </div>
-                        </div>
-                        {!isRevoked ? (
-                          <button
-                            type="button"
-                            onClick={() => void handleRevokeKey(key.id)}
-                            aria-label={`Revocar ${key.name}`}
-                            className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-2.5 text-xs font-semibold text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
-                          >
-                            <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                            <span>Revocar</span>
-                          </button>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
+            <DeveloperKeysSection
+              developer={developer}
+              keys={keys}
+              activeKeyCount={activeKeyCount}
+              maxActiveKeys={maxActiveKeys}
+              createdPlaintext={createdPlaintext}
+              copiedSecret={copiedSecret}
+              newKeyName={newKeyName}
+              createKeyBlocked={createKeyBlocked}
+              createKeyButtonText={createKeyButtonText}
+              fieldError={fieldErrors.newKeyName}
+              onCopy={(text) => void handleCopy(text)}
+              onNewKeyNameChange={(value) => {
+                setNewKeyName(value);
+                clearFieldError("newKeyName");
+              }}
+              onCreateKey={handleCreateKey}
+              onRevokeKey={(id) => void handleRevokeKey(id)}
+            />
 
             <DeveloperDocsSections
               activeEndpointSlug={activeEndpointSlug}

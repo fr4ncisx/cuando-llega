@@ -2,11 +2,7 @@
 
 import {
   AlertTriangle,
-  Bell,
   CalendarClock,
-  Clock,
-  Ellipsis,
-  MapPinned,
   Radio,
   RefreshCw,
   SlidersHorizontal,
@@ -16,7 +12,6 @@ import {
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -62,6 +57,7 @@ import { FiltersDialog } from "./FiltersDialog";
 import { ConsentPromptDialog } from "./PrivacyDialogs";
 import { InfoView } from "./InfoView";
 import { ThemeToggle, type ResolvedTheme } from "./ThemeToggle";
+import { PassengerBottomNav, type BoardTab } from "./arrivals/PassengerBottomNav";
 
 const CorridorMap = dynamic(() => import("./CorridorMap").then((mod) => mod.CorridorMap), {
   ssr: false,
@@ -76,8 +72,6 @@ const POLL_MS = Number(process.env.NEXT_PUBLIC_POLL_INTERVAL_MS || "180000");
 const MAP_POLL_MS = 30000;
 const CACHE_MAX_AGE_MS = Number(process.env.NEXT_PUBLIC_ARRIVALS_CACHE_MAX_AGE_MS || "300000");
 const MAX_VISIBLE_CARDS = 6;
-
-type BoardTab = "arrivals" | "map" | "alerts" | "info";
 
 const TAB_INDEX: Record<BoardTab, number> = {
   arrivals: 0,
@@ -873,77 +867,20 @@ export function ArrivalsBoard({
         </m.div>
       </main>
 
-      <nav
-        aria-label="Navegación principal"
-        className="grid shrink-0 grid-cols-4 gap-1 rounded-2xl border border-[var(--cl-accent)]/25 bg-[var(--cl-surface)]/95 p-1"
-      >
-        {(
-          [
-            { id: "arrivals", href: "/", label: "Horarios", ariaLabel: "Horarios", icon: Clock },
-            { id: "map", href: "/map", label: "Mapa", ariaLabel: "Mapa", icon: MapPinned },
-            {
-              id: "alerts",
-              href: "/alerts",
-              label: "Avisos",
-              ariaLabel: unreadAlertsCount > 0 ? `Avisos: ${unreadAlertsCount} sin leer` : "Avisos",
-              icon: Bell,
-            },
-            { id: "info", href: "/info", label: "Más", ariaLabel: "Más", icon: Ellipsis },
-          ] as const
-        ).map((tab) => {
-          const isCurrent = activeTab === tab.id;
-          const Icon = tab.icon;
-          const showBadge = tab.id === "alerts" && unreadAlertsCount > 0;
-
-          return (
-            <Link
-              key={tab.id}
-              href={tab.href}
-              onClick={() => {
-                if (tab.id === "arrivals") {
-                  setFocusedAlertId(null);
-                }
-                if (activeTab !== tab.id) {
-                  setHasNavigated(true);
-                  setNavDirection(TAB_INDEX[tab.id] >= TAB_INDEX[activeTab] ? 1 : -1);
-                  setFallbackTab(tab.id);
-                }
-              }}
-              aria-current={isCurrent ? "page" : undefined}
-              aria-label={tab.ariaLabel}
-              className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-semibold transition-transform active:scale-[0.96] ${
-                isCurrent ? "text-[var(--cl-accent)]" : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
-              }`}
-            >
-              {isCurrent ? (
-                <m.span
-                  layoutId="nav-active-pill"
-                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                  className="absolute inset-0 rounded-xl border border-[var(--cl-accent)]/35 bg-[var(--cl-accent)]/12"
-                />
-              ) : null}
-              <span className="relative z-10 inline-flex">
-                <Icon aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.1} />
-                <AnimatePresence initial={false}>
-                  {showBadge ? (
-                    <m.span
-                      key="alerts-badge"
-                      initial={{ scale: 0.5, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0.5, opacity: 0 }}
-                      transition={{ duration: 0.16 }}
-                      className="absolute -right-2 -top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--cl-accent)] px-1 text-[10px] font-bold leading-none text-[var(--cl-accent-fg)]"
-                    >
-                      {unreadAlertsCount}
-                    </m.span>
-                  ) : null}
-                </AnimatePresence>
-              </span>
-              <span className="relative z-10">{tab.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      <PassengerBottomNav
+        activeTab={activeTab}
+        unreadAlertsCount={unreadAlertsCount}
+        onSelectTab={(tabId) => {
+          if (tabId === "arrivals") {
+            setFocusedAlertId(null);
+          }
+          if (activeTab !== tabId) {
+            setHasNavigated(true);
+            setNavDirection(TAB_INDEX[tabId] >= TAB_INDEX[activeTab] ? 1 : -1);
+            setFallbackTab(tabId);
+          }
+        }}
+      />
 
       <FiltersDialog
         open={showFiltersModal}
