@@ -2,6 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import * as m from "motion/react-m";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PUBLIC_ENDPOINTS } from "./DeveloperDocsSections";
 import { buildSnippet, type SnippetLang } from "./openapi-model";
@@ -107,9 +108,9 @@ export function DeveloperConsoleSidebar({
         {showAccountHint && !apiKey.startsWith("cl_dev_") ? (
           <p className="text-[11px] text-[var(--cl-muted)]">
             ¿Todavía no tenés clave?{" "}
-            <a href="/" className="font-semibold text-[var(--cl-text)] underline underline-offset-4">
+            <Link href="/" className="font-semibold text-[var(--cl-text)] underline underline-offset-4">
               Ingresá o creá tu cuenta
-            </a>
+            </Link>
           </p>
         ) : null}
       </div>

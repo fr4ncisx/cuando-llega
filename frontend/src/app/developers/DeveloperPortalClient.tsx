@@ -17,6 +17,7 @@ import {
   Trash2,
 } from "lucide-react";
 import * as m from "motion/react-m";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { buildPassengerOrigin } from "@/domain/developers-url";
 import { isValidEmailAddress, localizeAuthError } from "@/domain/auth-errors";
@@ -28,6 +29,7 @@ import { ThemeToggle } from "@/presentation/components/ThemeToggle";
 import { DeveloperConsoleSidebar } from "./docs/DeveloperConsoleSidebar";
 import { DeveloperDocsSections, type DocsTab, PUBLIC_ENDPOINTS } from "./docs/DeveloperDocsSections";
 import { TurnstileWidget } from "./TurnstileWidget";
+import { useDevelopersReturnUrl } from "./DevelopersShell";
 
 const TURNSTILE_SITE_ID = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_ID ?? "").trim();
 
@@ -152,6 +154,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
   const [consoleApiKey, setConsoleApiKey] = useState("");
   const [originUrl, setOriginUrl] = useState("http://localhost:3000");
   const [passengerHref, setPassengerHref] = useState("/");
+  const returnHref = useDevelopersReturnUrl(passengerHref);
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.origin) {
@@ -509,7 +512,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
 
         <div className="flex items-center gap-3">
           <nav aria-label="Secciones del portal" className="flex items-center gap-1 rounded-xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] p-1">
-            <a
+            <Link
               href="/docs"
               aria-current={mode === "docs" ? "page" : undefined}
               className={`inline-flex min-h-[36px] items-center rounded-lg px-3 text-xs font-bold transition-colors ${
@@ -519,8 +522,8 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
               }`}
             >
               Referencia API
-            </a>
-            <a
+            </Link>
+            <Link
               href="/"
               aria-current={mode === "portal" ? "page" : undefined}
               className={`inline-flex min-h-[36px] items-center rounded-lg px-3 text-xs font-bold transition-colors ${
@@ -530,7 +533,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
               }`}
             >
               Acceso y claves
-            </a>
+            </Link>
           </nav>
           {developer ? (
             <button
@@ -550,11 +553,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
         <button
           type="button"
           onClick={() => {
-            if (window.history.length > 1) {
-              window.history.back();
-            } else {
-              window.location.assign(passengerHref);
-            }
+            window.location.assign(returnHref);
           }}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--cl-muted)] transition-colors hover:text-[var(--cl-text)]"
         >
@@ -915,13 +914,13 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             </ul>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <a
+              <Link
                 href="/docs"
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-4 text-xs font-bold text-[var(--cl-text)] transition-colors hover:border-[var(--cl-accent)]"
               >
                 <span>Explorar documentación de la API</span>
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-              </a>
+              </Link>
             </div>
           </section>
 

@@ -658,11 +658,28 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     });
     await mockPublicAPIs(page);
 
+    await page.route("**/api/developer/me", async (route) => {
+      await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "unauthorized" }) });
+    });
+
     await page.goto("/info");
     const apiLink = page.locator('a[href^="http://developers."]');
     await expect(apiLink).toBeVisible();
     const apiBox = await apiLink.boundingBox();
     expect(apiBox?.height ?? 0).toBeGreaterThanOrEqual(48);
+
+    await apiLink.click();
+    await expect(page.getByRole("heading", { name: "API Pública v1" })).toBeVisible();
+    expect(new URL(page.url()).hostname).toBe("developers.localhost");
+
+    await page.getByRole("link", { name: "Referencia API" }).click();
+    await expect(page.getByRole("tab", { name: "Cómo empezar" })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/docs");
+
+    await page.getByRole("button", { name: "Volver" }).click();
+    await page.waitForURL((url) => url.hostname !== "developers.localhost" && url.pathname === "/info");
+    expect(new URL(page.url()).hostname).not.toBe("developers.localhost");
+    expect(new URL(page.url()).pathname).toBe("/info");
 
     await page.goto("/map");
     await expect(page.locator(".cl-terminal-marker").first()).toBeVisible();

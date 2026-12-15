@@ -198,7 +198,7 @@ export function InfoView({
         </h3>
 
         <a
-          href={developersHref}
+          href={`${developersHref}/?from=%2Finfo`}
           className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[var(--cl-border)]/45 bg-[var(--cl-surface)] px-4 py-3.5 text-left transition-colors hover:border-[var(--cl-accent)]"
         >
           <div className="flex flex-col gap-0.5">

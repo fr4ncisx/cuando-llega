@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { buildDevelopersOrigin, buildPassengerOrigin, isDevelopersHost } from "./developers-url";
+import {
+  buildDevelopersOrigin,
+  buildPassengerOrigin,
+  isDevelopersHost,
+  resolveDevelopersReturnUrl,
+} from "./developers-url";
 
 describe("developers subdomain URL helpers", () => {
   test("detects developers hostnames with or without port", () => {
@@ -20,5 +25,24 @@ describe("developers subdomain URL helpers", () => {
   test("builds passenger origin from developers subdomain", () => {
     expect(buildPassengerOrigin("http://developers.localhost:3000")).toBe("http://localhost:3000");
     expect(buildPassengerOrigin("https://developers.cuandollega.ar")).toBe("https://cuandollega.ar");
+  });
+
+  test("resolves return URL to previous passenger view and ignores developers or external referrers", () => {
+    expect(resolveDevelopersReturnUrl("http://developers.localhost:3000", "http://localhost:3000/info")).toBe(
+      "http://localhost:3000/info",
+    );
+    expect(resolveDevelopersReturnUrl("http://developers.localhost:3000", "http://localhost:3000/", "/info")).toBe(
+      "http://localhost:3000/info",
+    );
+    expect(resolveDevelopersReturnUrl("http://developers.localhost:3000", "", "//evil.example")).toBe(
+      "http://localhost:3000",
+    );
+    expect(resolveDevelopersReturnUrl("http://developers.localhost:3000", "http://developers.localhost:3000/")).toBe(
+      "http://localhost:3000",
+    );
+    expect(resolveDevelopersReturnUrl("http://developers.localhost:3000", "https://evil.example/phish")).toBe(
+      "http://localhost:3000",
+    );
+    expect(resolveDevelopersReturnUrl("http://developers.localhost:3000", "")).toBe("http://localhost:3000");
   });
 });
