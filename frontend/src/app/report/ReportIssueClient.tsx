@@ -2,6 +2,7 @@
 
 import { ArrowLeft, CheckCircle2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import {
   APP_VERSION,
@@ -23,6 +24,7 @@ const REPORT_CATEGORIES: ReadonlyArray<{ value: BugReportCategory; label: string
 ];
 
 export function ReportIssueClient() {
+  const router = useRouter();
   const [clientHash, setClientHash] = useState<string | null>(null);
   const [category, setCategory] = useState<BugReportCategory>("schedules");
   const [description, setDescription] = useState("");
@@ -100,14 +102,21 @@ export function ReportIssueClient() {
   return (
     <main className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 pb-6 pt-3">
       <header className="flex shrink-0 items-center justify-between gap-3">
-        <Link
-          href="/"
-          aria-label="Volver a horarios"
-          title="Volver a horarios"
+        <button
+          type="button"
+          onClick={() => {
+            if (window.history.length > 1) {
+              router.back();
+            } else {
+              router.push("/");
+            }
+          }}
+          aria-label="Volver atrás"
+          title="Volver atrás"
           className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
         >
           <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.1} />
-        </Link>
+        </button>
         <h1 className="font-display min-w-0 truncate text-lg font-bold tracking-tight text-[var(--cl-text)]">
           Reportar falla
         </h1>
