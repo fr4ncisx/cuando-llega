@@ -95,9 +95,9 @@ function RequiredMark() {
   );
 }
 
-export function DeveloperPortalClient() {
-  const [loading, setLoading] = useState(true);
-  const [authTab, setAuthTab] = useState<"register" | "login">("register");
+export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "portal" | "docs" }>) {
+  const [loading, setLoading] = useState(mode !== "docs");
+  const [authTab, setAuthTab] = useState<"login" | "register">("login");
   const [developer, setDeveloper] = useState<DeveloperAccount | null>(null);
   const [keys, setKeys] = useState<DeveloperAPIKeyItem[]>([]);
   const [maxActiveKeys, setMaxActiveKeys] = useState(1);
@@ -210,14 +210,15 @@ export function DeveloperPortalClient() {
   }, []);
 
   useEffect(() => {
+    if (mode === "docs") return;
     void loadSession();
-  }, [loadSession]);
+  }, [loadSession, mode]);
 
   useEffect(() => {
-    if (!loading && !developer && authTab === "register" && challengeStatus === "idle") {
+    if (mode !== "docs" && !loading && !developer && authTab === "register" && challengeStatus === "idle") {
       void loadChallenge();
     }
-  }, [loading, developer, authTab, challengeStatus, loadChallenge]);
+  }, [mode, loading, developer, authTab, challengeStatus, loadChallenge]);
 
   const activeKeyCount = useMemo(
     () => keys.filter((k) => !k.revokedAt).length,
@@ -432,6 +433,21 @@ export function DeveloperPortalClient() {
         </div>
 
         <div className="flex items-center gap-3">
+          {mode === "docs" ? (
+            <a
+              href="/"
+              className="inline-flex h-10 shrink-0 items-center rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-3.5 text-xs font-semibold text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
+            >
+              Acceso API Keys
+            </a>
+          ) : (
+            <a
+              href="/docs"
+              className="inline-flex h-10 shrink-0 items-center rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-3.5 text-xs font-semibold text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
+            >
+              Documentación
+            </a>
+          )}
           <SupportCornerBadge variant="corner" />
           {developer ? (
             <button
@@ -473,8 +489,21 @@ export function DeveloperPortalClient() {
         </p>
       ) : null}
 
-      {loading ? (
-        <section className="mx-auto w-full max-w-lg rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-6 text-xs text-[var(--cl-muted)]">
+      {mode === "docs" ? (
+        <div className="mx-auto w-full max-w-5xl">
+          <DeveloperDocsSections
+            activeEndpointSlug={activeEndpointSlug}
+            onSelectEndpoint={(slug) => {
+              setActiveEndpointSlug(slug);
+              setDocsTab("endpoints");
+            }}
+            rateLimitPerMin={rateLimitPerMin}
+            activeTab={docsTab}
+            onTabChange={setDocsTab}
+          />
+        </div>
+      ) : loading ? (
+        <section className="mx-auto w-full max-w-md rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-6 text-xs text-[var(--cl-muted)]">
           Verificando sesión de desarrollador...
         </section>
       ) : developer ? (
@@ -687,21 +716,8 @@ export function DeveloperPortalClient() {
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_440px]">
-          <div className="min-w-0">
-            <DeveloperDocsSections
-              activeEndpointSlug={activeEndpointSlug}
-              onSelectEndpoint={(slug) => {
-                setActiveEndpointSlug(slug);
-                setDocsTab("endpoints");
-              }}
-              rateLimitPerMin={rateLimitPerMin}
-              activeTab={docsTab}
-              onTabChange={setDocsTab}
-            />
-          </div>
-
-          <section className="flex w-full flex-col gap-3.5 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-5 lg:sticky lg:top-6">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+          <section className="flex w-full flex-col gap-3.5 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-5">
           <div
             role="tablist"
             aria-label="Acceso desarrolladores"
@@ -709,8 +725,8 @@ export function DeveloperPortalClient() {
           >
             {(
               [
+                ["login", "Iniciar sesión"],
                 ["register", "Crear cuenta"],
-                ["login", "Ya tengo cuenta"],
               ] as const
             ).map(([tab, label]) => {
               const selected = authTab === tab;
@@ -1028,11 +1044,17 @@ export function DeveloperPortalClient() {
               {submitting
                 ? "Procesando..."
                 : authTab === "register"
-                  ? "Registrarme y obtener API Key"
-                  : "Ingresar"}
+                  ? "Crear cuenta"
+                  : "Iniciar sesión"}
             </button>
           </form>
         </section>
+          <p className="text-center text-xs text-[var(--cl-muted)]">
+            ¿Querés explorar los endpoints antes de ingresar?{" "}
+            <a href="/docs" className="font-semibold text-[var(--cl-accent)] underline underline-offset-4">
+              Ver documentación de la API
+            </a>
+          </p>
         </div>
       )}
     </main>
