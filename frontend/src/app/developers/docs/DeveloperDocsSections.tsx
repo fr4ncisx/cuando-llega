@@ -156,7 +156,11 @@ function EndpointDocCard({
               Este endpoint no requiere parámetros de consulta.
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]">
+            <div
+              tabIndex={0}
+              aria-label={`Parámetros de ${endpoint.path}`}
+              className="overflow-x-auto rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]"
+            >
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-[var(--cl-border)]/45 text-[11px] uppercase tracking-wide text-[var(--cl-muted)]">
@@ -183,7 +187,7 @@ function EndpointDocCard({
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-[11px] text-[var(--cl-muted)]">
-                        {param.schema.enum ? param.schema.enum.join(" | ") : param.schema.type ?? "string"}
+                        {param.schema.enum ? param.schema.enum.join(", ") : param.schema.type ?? "string"}
                         {param.schema.default === undefined ? "" : ` (def: ${String(param.schema.default)})`}
                       </td>
                       <td className="min-w-[200px] px-3.5 py-2.5 text-[11px] leading-relaxed text-[var(--cl-muted)]">
@@ -260,7 +264,7 @@ function EndpointDocCard({
                   {field.description ? <p className="text-[11px] text-[var(--cl-muted)]">{field.description}</p> : null}
                   {field.enumValues ? (
                     <p className="font-mono text-[11px] text-[var(--cl-muted)]">
-                      Valores: {field.enumValues.join(" | ")}
+                      Valores: {field.enumValues.join(", ")}
                     </p>
                   ) : null}
                 </li>
@@ -382,7 +386,7 @@ export function DeveloperDocsSections({
           </div>
           <div className={INNER_CARD}>
             <p className="text-xs font-bold text-[var(--cl-text)]">Ejemplo rápido cURL</p>
-            <pre className="mt-2 overflow-x-auto font-mono text-[11px] leading-relaxed text-[var(--cl-text)]">
+            <pre tabIndex={0} aria-label="Ejemplo rápido cURL" className="mt-2 overflow-x-auto font-mono text-[11px] leading-relaxed text-[var(--cl-text)]">
               {`curl -s "https://tu-dominio.example/api/v1/arrivals?origin=santa_fe&limit=6" \\\n  -H "X-API-Key: cl_dev_tu_api_key"`}
             </pre>
           </div>
@@ -402,10 +406,10 @@ export function DeveloperDocsSections({
                   className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 font-mono text-xs transition-colors ${
                     selected
                       ? "bg-[var(--cl-accent)] font-bold text-[var(--cl-accent-fg)]"
-                      : "text-[var(--cl-muted)] hover:bg-[var(--cl-bg)] hover:text-[var(--cl-text)]"
+                      : "text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
                   }`}
                 >
-                  <span className="text-[10px] opacity-80">GET</span>
+                  <span className="text-[10px] font-bold">GET</span>
                   <span>{ep.path}</span>
                 </button>
               );

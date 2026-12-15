@@ -4,6 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const FROZEN_NOW_ISO = "2026-12-08T15:00:00.000Z";
+const APP_PKG = JSON.parse(readFileSync(resolve(process.cwd(), "package.json"), "utf8")) as { version: string };
 const EMBEDDED_ROUTES = JSON.parse(
   readFileSync(resolve(process.cwd(), "../backend/transit/internal/domain/corridor_routes.json"), "utf8"),
 ) as Record<string, [number, number][]>;
@@ -787,12 +788,20 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.goto("/developers");
     expect(new URL(page.url()).hostname).toBe("developers.localhost");
     await expect(page.getByRole("heading", { name: "API Pública v1" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Volver a horarios" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Volver" })).toBeVisible();
     await expect(page.getByText("Inicio", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("V20261208", { exact: true })).toBeVisible();
+    await expect(page.getByText(APP_PKG.version, { exact: true })).toBeVisible();
     await expect(page.getByText("Soporte ante fallas")).toHaveCount(0);
     await expect(page.getByText("Referencia OpenAPI v1")).toHaveCount(0);
     await expect(page.getByText("/api/v1/arrivals")).toHaveCount(0);
+
+    await expect(page.getByRole("tab", { name: "Iniciar sesión" })).toHaveAttribute("aria-selected", "true");
+    await page.getByLabel(/Email/).fill("asd");
+    await page.getByRole("button", { name: "Iniciar sesión" }).click();
+    await expect(page.getByText("Ingresá un correo válido con formato nombre@dominio.com.")).toBeVisible();
+    await expect(page.getByText("Ingresá tu contraseña.")).toBeVisible();
+
+    await page.getByRole("tab", { name: "Crear cuenta" }).click();
     await expect(page.getByText(/Campos obligatorios/)).toBeVisible();
     await expect(page.getByPlaceholder("Ej. Equipo Movilidad Santa Fe")).toBeVisible();
     await expect(page.getByPlaceholder("Mínimo 12 caracteres")).toBeVisible();
@@ -823,11 +832,11 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.getByLabel(/Organización o proyecto/).fill("Observatorio Santa Fe");
     await page.getByLabel(/Motivo de uso/).fill("Tablero informativo en paradas urbanas");
     await page.getByLabel(/Acepto los límites de uso gratuito/).check();
-    await page.getByRole("button", { name: /Registrarme/ }).click();
-    await expect(page.getByText(/Completá todos los requisitos de seguridad/i)).toBeVisible();
+    await page.getByRole("button", { name: "Crear cuenta" }).click();
+    await expect(page.getByText("Las contraseñas no coinciden.")).toBeVisible();
 
     await page.getByPlaceholder("Repetí tu contraseña").fill("ClaveSegura2026!");
-    await page.getByRole("button", { name: /Registrarme/ }).click();
+    await page.getByRole("button", { name: "Crear cuenta" }).click();
 
     await expect(page.getByText("Equipo Movilidad")).toBeVisible();
     await expect(page.getByText("Observatorio Santa Fe")).toBeVisible();
@@ -840,10 +849,12 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     });
     expect(capturedDeviceFingerprintHeader).toMatch(/^[0-9a-f]{64}$/);
     await expect(page.getByRole("heading", { name: "Autenticación y Headers" })).toBeVisible();
+    await page.getByRole("tab", { name: "Reglas y límites" }).click();
     await expect(page.getByRole("heading", { name: "Ciclo GPS, Precisión y Fallback" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Límites y Detección Automática de Abuso" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Buenas Prácticas de Integración" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Referencia OpenAPI v1" })).toBeVisible();
+    await page.getByRole("tab", { name: "Endpoints" }).click();
+    await expect(page.getByText("/api/v1/arrivals").first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Consola interactiva" })).toBeVisible();
 
     await page.getByLabel(/Nombre de aplicación o proyecto/).fill("Panel Ciudad");
@@ -920,19 +931,27 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.goto("/developers/docs");
     expect(new URL(page.url()).hostname).toBe("developers.localhost");
     expect(new URL(page.url()).pathname).toBe("/docs");
-    await expect(page.getByRole("tab", { name: "Ya tengo cuenta" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Referencia OpenAPI v1" })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Inicio rápido" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Endpoints" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Reglas y límites" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Iniciar sesión" })).toHaveCount(0);
     await expect(page.getByLabel("Tu API key para probar")).toHaveCount(0);
 
+    await page.getByRole("tab", { name: "Endpoints" }).click();
+    await expect(page.getByRole("columnheader", { name: "Parámetro" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /En consola|Probar en consola/ })).toHaveCount(0);
+
+    await page.getByRole("link", { name: "Acceso API Keys" }).click();
     signedIn = true;
-    await page.reload();
+    await page.goto("/developers");
     const keyInput = page.getByLabel("Tu API key para probar");
     await expect(keyInput).toBeVisible();
     await keyInput.fill(`cl_dev_${"e".repeat(64)}`);
 
-    await expect(page.getByText("Esquema de respuesta 200 OK").first()).toBeVisible();
+    await page.getByRole("tab", { name: "Endpoints" }).click();
+    await page.getByRole("tab", { name: /Campos \(/ }).click();
     await expect(page.getByText("etaMinutes", { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Respuestas de Error" }).first()).toBeVisible();
+    await page.getByRole("tab", { name: /Errores \(/ }).click();
     await expect(page.getByText("429", { exact: true }).first()).toBeVisible();
     await page.getByRole("tab", { name: "Python" }).click();
     await expect(page.getByLabel("Ejemplo python")).toContainText("requests.get");
@@ -1020,12 +1039,15 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.getByRole("link", { name: /Reportar una falla/i }).click();
     await expect(page).toHaveURL(/\/report$/);
     await expect(page.getByRole("heading", { name: "Reportar falla" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Volver a horarios" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Volver atrás" })).toBeVisible();
     await expect(page.getByText("Inicio", { exact: true })).toHaveCount(0);
     await expect(page.getByText(/e2e01234/)).toHaveCount(0);
 
     const reportAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(reportAxe.violations).toEqual([]);
+
+    await page.getByRole("button", { name: "Enviar reporte" }).click();
+    await expect(page.getByText("Contanos qué pasó usando entre 10 y 500 caracteres.")).toBeVisible();
 
     await page.getByRole("radio", { name: "Mapa" }).click();
     await page
@@ -1038,7 +1060,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     expect(capturedReports.length).toBe(1);
     const capturedReport = capturedReports[0]!;
     expect(capturedReport.clientHash).toBe("e2e0123456789abcdef0123456789abcdef0123456789abcdef0123456789abc");
-    expect(capturedReport.appVersion).toBe("V20261208");
+    expect(capturedReport.appVersion).toBe(APP_PKG.version);
     expect(capturedReport.category).toBe("map");
     expect(capturedReport.route).toBe("/report");
     expect(String(capturedReport.challengeNonce ?? "").length).toBeGreaterThanOrEqual(1);

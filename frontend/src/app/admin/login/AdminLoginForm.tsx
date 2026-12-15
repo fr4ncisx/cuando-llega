@@ -82,8 +82,8 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
 
   return (
     <main className="flex flex-1 flex-col justify-center gap-6">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-center justify-between border-b border-[var(--cl-border)]/40 pb-4">
+        <div className="flex flex-col gap-0.5">
           <h1 className="font-display text-2xl font-bold uppercase">Acceso Admin</h1>
           <p className="text-xs text-[var(--cl-muted)]">Métricas de demanda</p>
         </div>
@@ -103,7 +103,7 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
       ) : null}
 
       {step === "credentials" ? (
-        <form noValidate onSubmit={handleCredentialsSubmit} className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-5">
+        <form noValidate onSubmit={handleCredentialsSubmit} className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-6">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="admin-username" className="text-xs font-semibold">
               Usuario
@@ -167,7 +167,7 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
           </button>
         </form>
       ) : (
-        <form noValidate onSubmit={handleOtpSubmit} className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-5">
+        <form noValidate onSubmit={handleOtpSubmit} className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-6">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="otp-input" className="text-xs font-semibold">
               Código OTP

@@ -98,7 +98,7 @@ export function CorridorAlertsView({
           </p>
         </m.section>
       ) : (
-        <ul aria-label="Avisos viales del corredor" className="flex flex-col gap-2.5 pb-1">
+        <ul aria-label="Avisos viales del corredor" className="flex flex-col gap-3 pb-4">
           {sortedAlerts.map((alert, idx) => {
             const isSevere = alert.severity === "severe";
             const isUnread = !readSet.has(alert.id);
@@ -160,10 +160,10 @@ export function CorridorAlertsView({
                 </div>
 
                 <div className="flex items-center justify-between gap-3 border-t border-[var(--cl-border)]/30 pt-3">
-                  <span className="text-[11px] font-medium text-[var(--cl-muted)]">
-                    Desde {formatCordobaTime(alert.startedAt)} hs
-                    {delayedCount > 0 ? ` · ${delayedCount} unidades demoradas` : ""}
-                  </span>
+                  <div className="flex flex-col gap-0.5 text-[11px] font-medium text-[var(--cl-muted)]">
+                    <span>Desde {formatCordobaTime(alert.startedAt)} hs</span>
+                    {delayedCount > 0 ? <span>{delayedCount} unidades demoradas</span> : null}
+                  </div>
                   <m.button
                     type="button"
                     whileTap={{ scale: 0.96 }}

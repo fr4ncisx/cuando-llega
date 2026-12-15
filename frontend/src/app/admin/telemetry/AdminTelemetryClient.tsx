@@ -172,16 +172,17 @@ export function AdminTelemetryClient({
 
   return (
     <main className="flex flex-1 flex-col gap-5">
-      <header className="flex items-center justify-between gap-2">
-        <div>
+      <header className="flex items-center justify-between gap-3 border-b border-[var(--cl-border)]/40 pb-3.5">
+        <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl font-bold uppercase">Picos de Demanda</h1>
-          <p className="inline-flex items-center gap-1.5 text-xs text-[var(--cl-muted)]">
-            <span>{peaks.from}</span>
-            <ArrowRight aria-hidden="true" className="h-3 w-3 shrink-0" />
-            <span>{peaks.to}</span>
-            <span aria-hidden="true">|</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--cl-muted)]">
+            <span className="inline-flex items-center gap-1.5">
+              <span>{peaks.from}</span>
+              <ArrowRight aria-hidden="true" className="h-3 w-3 shrink-0" />
+              <span>{peaks.to}</span>
+            </span>
             <span>{peaks.timezone}</span>
-          </p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />

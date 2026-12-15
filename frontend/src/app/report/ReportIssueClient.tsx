@@ -31,6 +31,7 @@ export function ReportIssueClient() {
   const [website, setWebsite] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [descriptionError, setDescriptionError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<BugReportReceipt | null>(null);
 
   useEffect(() => {
@@ -53,9 +54,11 @@ export function ReportIssueClient() {
     e.preventDefault();
     setErrorMsg(null);
     if (trimmedLen < 10 || trimmedLen > 500) {
-      setErrorMsg("Contanos qué pasó usando entre 10 y 500 caracteres.");
+      setDescriptionError("Contanos qué pasó usando entre 10 y 500 caracteres.");
+      document.getElementById("report-description")?.focus();
       return;
     }
+    setDescriptionError(null);
 
     setSubmitting(true);
     try {
@@ -101,7 +104,7 @@ export function ReportIssueClient() {
 
   return (
     <main className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 pb-6 pt-3">
-      <header className="flex shrink-0 items-center justify-between gap-3">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--cl-border)]/40 pb-3">
         <button
           type="button"
           onClick={() => {
@@ -212,7 +215,7 @@ export function ReportIssueClient() {
             </div>
           </fieldset>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="report-description" className="text-xs font-semibold text-[var(--cl-text)]">
                 Contanos brevemente qué pasó <span className="text-[var(--cl-accent)]">*</span>
@@ -221,16 +224,28 @@ export function ReportIssueClient() {
             </div>
             <textarea
               id="report-description"
-              required
               aria-required="true"
+              aria-invalid={Boolean(descriptionError)}
+              aria-describedby={descriptionError ? "report-description-error" : undefined}
               rows={5}
-              minLength={10}
               maxLength={500}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                if (descriptionError) setDescriptionError(null);
+              }}
               placeholder="Ej. El micro de las 19:15 sigue figurando en camino hace varios minutos sin actualizar."
-              className="rounded-2xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] p-3.5 text-sm leading-relaxed text-[var(--cl-text)] placeholder:text-[var(--cl-muted)]/75 focus:border-[var(--cl-accent)] focus:outline-none"
+              className={`rounded-2xl border bg-[var(--cl-surface)] p-3.5 text-sm leading-relaxed text-[var(--cl-text)] placeholder:text-[var(--cl-muted)]/75 focus:outline-none ${
+                descriptionError
+                  ? "border-[var(--cl-danger)]"
+                  : "border-[var(--cl-border)]/60 focus:border-[var(--cl-accent)]"
+              }`}
             />
+            {descriptionError ? (
+              <p id="report-description-error" role="alert" className="text-[11px] font-medium text-[var(--cl-danger)]">
+                {descriptionError}
+              </p>
+            ) : null}
           </div>
 
           <button
