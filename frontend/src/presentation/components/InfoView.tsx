@@ -100,25 +100,25 @@ export function InfoView({
   }, []);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-0.5">
-      <div className="flex shrink-0 items-baseline justify-between gap-2">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="font-display text-base font-bold text-[var(--cl-text)]">
+    <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4 pr-0.5 pt-1">
+      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--cl-border)]/35 pb-3.5">
+        <div className="flex flex-col gap-1">
+          <h2 className="font-display text-base font-bold tracking-tight text-[var(--cl-text)]">
             Acerca de la aplicación
           </h2>
           <p className="text-[13px] leading-relaxed text-[var(--cl-muted)]">
             Privacidad, soporte y herramientas para desarrolladores.
           </p>
         </div>
-        <span className="shrink-0 font-mono text-[11px] font-semibold text-[var(--cl-muted)]">
+        <span className="shrink-0 rounded-md border border-[var(--cl-border)]/45 bg-[var(--cl-surface)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--cl-muted)]">
           {APP_VERSION}
         </span>
       </div>
 
-      <section aria-labelledby={privacyHeadingId} className="flex flex-col gap-2.5">
+      <section aria-labelledby={privacyHeadingId} className="flex flex-col gap-2">
         <h3
           id={privacyHeadingId}
-          className="text-xs font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
+          className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
         >
           Privacidad
         </h3>
@@ -167,21 +167,21 @@ export function InfoView({
         </div>
       </section>
 
-      <section aria-labelledby={supportHeadingId} className="flex flex-col gap-2.5">
+      <section aria-labelledby={supportHeadingId} className="flex flex-col gap-2">
         <h3
           id={supportHeadingId}
-          className="text-xs font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
+          className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
         >
           Soporte
         </h3>
 
         <Link
           href="/report"
-          className="flex min-h-[48px] items-center justify-between gap-3 rounded-2xl border border-[var(--cl-border)]/35 bg-[var(--cl-surface)] px-4 py-3 text-left hover:border-[var(--cl-accent)]"
+          className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[var(--cl-border)]/45 bg-[var(--cl-surface)] px-4 py-3.5 text-left transition-colors hover:border-[var(--cl-accent)]"
         >
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-semibold text-[var(--cl-text)]">Reportar una falla</span>
-            <span className="text-xs text-[var(--cl-muted)]">
+            <span className="text-xs leading-relaxed text-[var(--cl-muted)]">
               La versión y el diagnóstico técnico se adjuntan automáticamente al enviar
             </span>
           </div>
@@ -189,21 +189,21 @@ export function InfoView({
         </Link>
       </section>
 
-      <section aria-labelledby={developersHeadingId} className="flex flex-col gap-2.5">
+      <section aria-labelledby={developersHeadingId} className="flex flex-col gap-2">
         <h3
           id={developersHeadingId}
-          className="text-xs font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
+          className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--cl-muted)]"
         >
           Desarrolladores
         </h3>
 
         <a
           href={developersHref}
-          className="flex min-h-[48px] items-center justify-between gap-3 rounded-2xl border border-[var(--cl-border)]/35 bg-[var(--cl-surface)] px-4 py-3 text-left hover:border-[var(--cl-accent)]"
+          className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[var(--cl-border)]/45 bg-[var(--cl-surface)] px-4 py-3.5 text-left transition-colors hover:border-[var(--cl-accent)]"
         >
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-semibold text-[var(--cl-text)]">Portal API para desarrolladores</span>
-            <span className="text-xs text-[var(--cl-muted)]">
+            <span className="text-xs leading-relaxed text-[var(--cl-muted)]">
               Subdominio exclusivo desktop con API keys y documentación OpenAPI
             </span>
           </div>
