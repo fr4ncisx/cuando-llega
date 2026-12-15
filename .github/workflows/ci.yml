@@ -1,0 +1,119 @@
+name: PR Checks
+
+run-name: >-
+  CI [${{ github.ref_name }}] #${{ github.event.pull_request.number }} by @${{ github.actor }}
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  FORCE_COLOR: '1'
+  ACTIONS_RUNNER_FORCE_NODE24: 'true'
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  quality-and-frontend:
+    name: Checks, Frontend Tests & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup Go for static checks
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/transit/go.mod
+          cache: true
+          cache-dependency-path: backend/**/go.sum
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run repository checks
+        run: bun run check
+
+      - name: Run frontend unit and integration tests
+        working-directory: frontend
+        run: bun run test
+
+      - name: Build frontend production bundle
+        working-directory: frontend
+        run: bun run build
+
+  go-transit-tests:
+    name: Go Transit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/transit/go.mod
+          cache: true
+          cache-dependency-path: backend/transit/go.sum
+
+      - name: Run transit unit tests
+        working-directory: backend/transit
+        run: go test -short -race ./...
+
+  go-telemetry-auth-tests:
+    name: Go Telemetry-Auth Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/telemetry-auth/go.mod
+          cache: true
+          cache-dependency-path: backend/telemetry-auth/go.sum
+
+      - name: Run telemetry-auth unit tests
+        working-directory: backend/telemetry-auth
+        run: go test -short -race ./...
