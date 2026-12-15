@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowLeft,
   Check,
   Circle,
   Copy,
@@ -21,7 +22,7 @@ import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { SupportCornerBadge } from "@/presentation/components/SupportCornerBadge";
 import { ThemeToggle } from "@/presentation/components/ThemeToggle";
 import { DeveloperConsoleSidebar } from "./docs/DeveloperConsoleSidebar";
-import { DeveloperDocsSections, PUBLIC_ENDPOINTS } from "./docs/DeveloperDocsSections";
+import { DeveloperDocsSections, type DocsTab, PUBLIC_ENDPOINTS } from "./docs/DeveloperDocsSections";
 import { TurnstileWidget } from "./TurnstileWidget";
 
 const TURNSTILE_SITE_ID = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_ID ?? "").trim();
@@ -126,6 +127,7 @@ export function DeveloperPortalClient() {
   const [createdPlaintext, setCreatedPlaintext] = useState<string | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
   const [activeEndpointSlug, setActiveEndpointSlug] = useState<string>(PUBLIC_ENDPOINTS[0]?.slug ?? "arrivals");
+  const [docsTab, setDocsTab] = useState<DocsTab>("quickstart");
   const [consoleApiKey, setConsoleApiKey] = useState("");
   const [originUrl, setOriginUrl] = useState("http://localhost:3000");
   const [passengerHref, setPassengerHref] = useState("/");
@@ -445,6 +447,23 @@ export function DeveloperPortalClient() {
         </div>
       </header>
 
+      <nav aria-label="Breadcrumb" className="flex items-center">
+        <button
+          type="button"
+          onClick={() => {
+            if (window.history.length > 1) {
+              window.history.back();
+            } else {
+              window.location.assign(passengerHref);
+            }
+          }}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--cl-muted)] transition-colors hover:text-[var(--cl-text)]"
+        >
+          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+          <span>Volver a horarios</span>
+        </button>
+      </nav>
+
       {errorMsg ? (
         <p
           role="alert"
@@ -470,6 +489,7 @@ export function DeveloperPortalClient() {
                 <a
                   key={item.id}
                   href={`#${item.id}`}
+                  onClick={() => setDocsTab(item.id === "auth" ? "quickstart" : "rules")}
                   className="flex min-h-[40px] items-center rounded-lg px-2.5 text-xs font-medium text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
                 >
                   {item.label}
@@ -485,7 +505,10 @@ export function DeveloperPortalClient() {
                   <a
                     key={ep.slug}
                     href={`#${ep.slug}`}
-                    onClick={() => setActiveEndpointSlug(ep.slug)}
+                    onClick={() => {
+                      setActiveEndpointSlug(ep.slug);
+                      setDocsTab("endpoints");
+                    }}
                     className={`flex min-h-[40px] items-center gap-2 rounded-lg px-2.5 font-mono text-xs ${
                       selected
                         ? "bg-[var(--cl-bg)] font-bold text-[var(--cl-accent)]"
@@ -645,8 +668,13 @@ export function DeveloperPortalClient() {
 
             <DeveloperDocsSections
               activeEndpointSlug={activeEndpointSlug}
-              onSelectEndpoint={setActiveEndpointSlug}
+              onSelectEndpoint={(slug) => {
+                setActiveEndpointSlug(slug);
+                setDocsTab("endpoints");
+              }}
               rateLimitPerMin={rateLimitPerMin}
+              activeTab={docsTab}
+              onTabChange={setDocsTab}
             />
           </div>
 
@@ -663,8 +691,13 @@ export function DeveloperPortalClient() {
           <div className="min-w-0">
             <DeveloperDocsSections
               activeEndpointSlug={activeEndpointSlug}
-              onSelectEndpoint={setActiveEndpointSlug}
+              onSelectEndpoint={(slug) => {
+                setActiveEndpointSlug(slug);
+                setDocsTab("endpoints");
+              }}
               rateLimitPerMin={rateLimitPerMin}
+              activeTab={docsTab}
+              onTabChange={setDocsTab}
             />
           </div>
 
