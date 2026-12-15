@@ -22,7 +22,7 @@ secrets/
 .pypirc
 .netrc
 
-docs/
+/docs/
 AGENTS.md
 
 pgdata/

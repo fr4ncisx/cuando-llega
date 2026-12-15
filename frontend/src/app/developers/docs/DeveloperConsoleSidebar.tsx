@@ -1,0 +1,144 @@
+"use client";
+
+import { Check, Copy } from "lucide-react";
+import { useMemo, useState } from "react";
+import { PUBLIC_ENDPOINTS } from "./DeveloperDocsSections";
+import { buildSnippet, type SnippetLang } from "./openapi-model";
+import { TryItPanel } from "./TryItPanel";
+
+const SNIPPET_LANGS: ReadonlyArray<readonly [SnippetLang, string]> = [
+  ["curl", "curl"],
+  ["javascript", "JavaScript"],
+  ["python", "Python"],
+];
+
+export function DeveloperConsoleSidebar({
+  activeEndpointSlug,
+  onSelectEndpoint,
+  apiKey,
+  onApiKeyChange,
+  origin,
+}: Readonly<{
+  activeEndpointSlug: string;
+  onSelectEndpoint: (slug: string) => void;
+  apiKey: string;
+  onApiKeyChange: (key: string) => void;
+  origin: string;
+}>) {
+  const [lang, setLang] = useState<SnippetLang>("curl");
+  const [query, setQuery] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const activeEndpoint = useMemo(
+    () => PUBLIC_ENDPOINTS.find((e) => e.slug === activeEndpointSlug) ?? PUBLIC_ENDPOINTS[0]!,
+    [activeEndpointSlug],
+  );
+  const keyForSnippet = apiKey.startsWith("cl_dev_") ? apiKey : "cl_dev_tu_api_key";
+  const snippet = buildSnippet(lang, origin, activeEndpoint.path, query, keyForSnippet);
+
+  const handleCopySnippet = async () => {
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <aside
+      aria-label="Consola interactiva API"
+      className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-4 lg:sticky lg:top-6"
+    >
+      <div className="flex flex-col gap-2">
+        <h2 className="text-sm font-bold text-[var(--cl-text)]">Consola interactiva</h2>
+        <div role="tablist" aria-label="Endpoint en consola" className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--cl-bg)] p-1">
+          {PUBLIC_ENDPOINTS.map((ep) => {
+            const selected = ep.slug === activeEndpoint.slug;
+            return (
+              <button
+                key={ep.slug}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => {
+                  setQuery("");
+                  onSelectEndpoint(ep.slug);
+                }}
+                className={`min-h-[44px] rounded-lg px-2 text-xs font-bold capitalize ${
+                  selected
+                    ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
+                    : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
+                }`}
+              >
+                {ep.slug}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="docs-api-key" className="text-xs font-semibold text-[var(--cl-text)]">
+          Tu API key para probar
+        </label>
+        <input
+          id="docs-api-key"
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="cl_dev_..."
+          value={apiKey}
+          onChange={(e) => onApiKeyChange(e.target.value.trim())}
+          className="min-h-[44px] rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 font-mono text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)]"
+        />
+        <p className="text-[11px] text-[var(--cl-muted)]">Solo se guarda en memoria mientras esta sesión esté abierta.</p>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div role="tablist" aria-label="Lenguaje del ejemplo" className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--cl-bg)] p-1">
+          {SNIPPET_LANGS.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={lang === value}
+              onClick={() => setLang(value)}
+              className={`min-h-[44px] rounded-lg px-2 text-xs font-bold ${
+                lang === value
+                  ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
+                  : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <pre
+          tabIndex={0}
+          aria-label={`Ejemplo ${lang}`}
+          className="max-h-40 overflow-auto rounded-lg border border-[var(--cl-border)]/50 bg-[var(--cl-bg)] p-2.5 font-mono text-[11px] leading-relaxed text-[var(--cl-text)]"
+        >
+          <code>{snippet}</code>
+        </pre>
+        <button
+          type="button"
+          onClick={() => void handleCopySnippet()}
+          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--cl-border)]/70 bg-[var(--cl-bg)] px-3 text-xs font-semibold text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
+        >
+          {copied ? <Check aria-hidden="true" className="h-3.5 w-3.5" /> : <Copy aria-hidden="true" className="h-3.5 w-3.5" />}
+          <span>{copied ? "Código copiado" : "Copiar código"}</span>
+        </button>
+      </div>
+
+      <TryItPanel
+        key={activeEndpoint.path}
+        path={activeEndpoint.path}
+        parameters={activeEndpoint.operation.parameters}
+        apiKey={apiKey}
+        onQueryChange={setQuery}
+      />
+    </aside>
+  );
+}

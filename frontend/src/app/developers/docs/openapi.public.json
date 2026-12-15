@@ -1,0 +1,207 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CuandoLlega API Pública",
+    "version": "V20261214",
+    "description": "Arribos, avisos y corredor Santa Fe y Paraná. Autenticación con API key y cuota de 60 solicitudes por minuto."
+  },
+  "paths": {
+    "/api/v1/arrivals": {
+      "get": {
+        "operationId": "externalGetArrivals",
+        "tags": ["Arribos"],
+        "summary": "Próximos arribos",
+        "description": "Arribos estimados, posición GPS en el corredor, demoras y avisos asociados.",
+        "parameters": [
+          { "name": "origin", "in": "query", "required": false, "description": "Terminal consultada.", "schema": { "type": "string", "enum": ["santa_fe", "parana"], "default": "santa_fe" } },
+          { "name": "carrier", "in": "query", "required": false, "description": "Empresa habilitada.", "schema": { "type": "string", "default": "all", "examples": ["all", "etacer", "fluviales"] } },
+          { "name": "mode", "in": "query", "required": false, "description": "Directo o Con recorrido.", "schema": { "type": "string", "enum": ["all", "direct", "route"], "default": "all" } }
+        ],
+        "responses": {
+          "200": { "description": "Arribos del corredor.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ArrivalsResponse" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/v1/alerts": {
+      "get": {
+        "operationId": "externalGetAlerts",
+        "tags": ["Avisos"],
+        "summary": "Avisos activos",
+        "description": "Incidentes, cortes y obras sobre RN 168, Túnel Subfluvial y accesos.",
+        "parameters": [
+          { "name": "origin", "in": "query", "required": false, "description": "Sentido filtrado.", "schema": { "type": "string", "enum": ["all", "santa_fe", "parana"], "default": "all" } }
+        ],
+        "responses": {
+          "200": { "description": "Avisos activos.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AlertsResponse" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/v1/corridor": {
+      "get": {
+        "operationId": "externalGetCorridor",
+        "tags": ["Corredor"],
+        "summary": "Corredor y trazas",
+        "description": "Coordenadas de terminales, empresas activas y trazas viales por modalidad.",
+        "parameters": [
+          { "name": "origin", "in": "query", "required": false, "description": "Orientación de las trazas.", "schema": { "type": "string", "enum": ["santa_fe", "parana"], "default": "santa_fe" } }
+        ],
+        "responses": {
+          "200": { "description": "Corredor.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CorridorResponse" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKey": { "type": "apiKey", "in": "header", "name": "X-API-Key", "description": "Clave cl_dev_ emitida en el portal." },
+      "Bearer": { "type": "http", "scheme": "bearer", "description": "Equivalente: Authorization: Bearer cl_dev_..." }
+    },
+    "responses": {
+      "BadRequest": { "description": "Parámetro query inválido.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Unauthorized": { "description": "Falta la clave, el formato es inválido o la clave fue revocada.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Forbidden": { "description": "Acceso bloqueado por la política de abuso. Ver code abuse_banned o account_suspended.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AbuseError" } } } },
+      "RateLimited": {
+        "description": "Cuota de 60 req/min superada o pausa temporal por Strike 1.",
+        "headers": {
+          "Retry-After": { "description": "Segundos de espera.", "schema": { "type": "integer" } },
+          "X-RateLimit-Limit": { "description": "Cuota por minuto.", "schema": { "type": "integer" } },
+          "X-RateLimit-Remaining": { "description": "Solicitudes restantes en la ventana.", "schema": { "type": "integer" } }
+        },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RateLimitError" } } }
+      }
+    },
+    "schemas": {
+      "Error": { "type": "object", "required": ["error"], "properties": { "error": { "type": "string" } } },
+      "AbuseError": {
+        "type": "object",
+        "required": ["error", "code"],
+        "properties": {
+          "error": { "type": "string" },
+          "code": { "type": "string", "enum": ["abuse_banned", "account_suspended"] },
+          "reason": { "type": "string" },
+          "banId": { "type": "string" },
+          "ipExpiresAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "RateLimitError": {
+        "type": "object",
+        "required": ["error", "retryAfterSeconds"],
+        "properties": {
+          "error": { "type": "string" },
+          "code": { "type": "string", "enum": ["abuse_strike_cooldown"] },
+          "strikeCount": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "remaining": { "type": "integer" },
+          "retryAfterSeconds": { "type": "integer" }
+        }
+      },
+      "CarrierSummary": {
+        "type": "object",
+        "required": ["slug", "displayName", "logoPath"],
+        "properties": { "slug": { "type": "string" }, "displayName": { "type": "string" }, "logoPath": { "type": "string" } }
+      },
+      "LatLng": { "type": "array", "description": "Par [latitud, longitud].", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+      "Terminals": {
+        "type": "object",
+        "required": ["santa_fe", "parana"],
+        "properties": { "santa_fe": { "$ref": "#/components/schemas/LatLng" }, "parana": { "$ref": "#/components/schemas/LatLng" } }
+      },
+      "CorridorRoute": {
+        "type": "object",
+        "required": ["carrier", "mode", "path"],
+        "properties": {
+          "carrier": { "type": "string" },
+          "mode": { "type": "string", "enum": ["direct", "route"] },
+          "path": { "type": "array", "items": { "$ref": "#/components/schemas/LatLng" } }
+        }
+      },
+      "Alert": {
+        "type": "object",
+        "required": ["id", "title", "description", "severity", "category", "direction", "segment", "locationLabel", "latitude", "longitude", "extraDelayMinutes", "startedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "severity": { "type": "string", "enum": ["info", "moderate", "severe"] },
+          "category": { "type": "string", "enum": ["accident", "roadwork", "weather", "traffic", "breakdown"] },
+          "direction": { "type": "string", "enum": ["both", "santa_fe_to_parana", "parana_to_santa_fe"] },
+          "segment": { "type": "string" },
+          "locationLabel": { "type": "string" },
+          "latitude": { "type": "number" },
+          "longitude": { "type": "number" },
+          "extraDelayMinutes": { "type": "integer" },
+          "startedAt": { "type": "string", "format": "date-time" },
+          "expiresAt": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "ArrivalItem": {
+        "type": "object",
+        "required": ["id", "carrier", "mode", "etaMinutes", "scheduledTime", "estimatedArrivalTime", "precisionSource", "confidenceSecondsAgo", "platform"],
+        "properties": {
+          "id": { "type": "string" },
+          "vehicleId": { "type": ["string", "null"] },
+          "carrier": { "type": "string" },
+          "mode": { "type": "string", "enum": ["direct", "route"] },
+          "etaMinutes": { "type": "integer" },
+          "scheduledTime": { "type": "string", "format": "date-time" },
+          "estimatedArrivalTime": { "type": "string", "format": "date-time" },
+          "precisionSource": { "type": "string", "enum": ["live_gps", "schedule_fallback"] },
+          "confidenceSecondsAgo": { "type": ["integer", "null"] },
+          "platform": { "type": ["string", "null"] },
+          "latitude": { "type": ["number", "null"] },
+          "longitude": { "type": ["number", "null"] },
+          "speedKmh": { "type": ["number", "null"] },
+          "trafficLevel": { "type": "string", "enum": ["normal", "moderate", "heavy"] },
+          "delayMinutes": { "type": "integer" },
+          "isDelayed": { "type": "boolean" },
+          "segmentLabel": { "type": ["string", "null"] }
+        }
+      },
+      "ArrivalsResponse": {
+        "type": "object",
+        "required": ["serverTime", "origin", "destination", "feedMode", "items"],
+        "properties": {
+          "serverTime": { "type": "string", "format": "date-time" },
+          "origin": { "type": "string", "enum": ["santa_fe", "parana"] },
+          "destination": { "type": "string", "enum": ["santa_fe", "parana"] },
+          "feedMode": { "type": "string", "enum": ["live", "mixed", "schedule_only"] },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ArrivalItem" } },
+          "alerts": { "type": "array", "items": { "$ref": "#/components/schemas/Alert" } }
+        }
+      },
+      "AlertsResponse": {
+        "type": "object",
+        "required": ["serverTime", "alerts"],
+        "properties": {
+          "serverTime": { "type": "string", "format": "date-time" },
+          "alerts": { "type": "array", "items": { "$ref": "#/components/schemas/Alert" } }
+        }
+      },
+      "CorridorResponse": {
+        "type": "object",
+        "required": ["version", "serverTime", "origin", "destination", "terminals", "carriers", "routes"],
+        "properties": {
+          "version": { "type": "string" },
+          "serverTime": { "type": "string", "format": "date-time" },
+          "origin": { "type": "string", "enum": ["santa_fe", "parana"] },
+          "destination": { "type": "string", "enum": ["santa_fe", "parana"] },
+          "terminals": { "$ref": "#/components/schemas/Terminals" },
+          "carriers": { "type": "array", "items": { "$ref": "#/components/schemas/CarrierSummary" } },
+          "routes": { "type": "array", "items": { "$ref": "#/components/schemas/CorridorRoute" } }
+        }
+      }
+    }
+  }
+}
