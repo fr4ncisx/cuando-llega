@@ -1,6 +1,7 @@
 "use client";
 
 import { Play } from "lucide-react";
+import * as m from "motion/react-m";
 import { useMemo, useState } from "react";
 import spec from "./openapi.public.json";
 
@@ -117,8 +118,11 @@ function EndpointDocCard({
   const errorResponses = Object.entries(endpoint.operation.responses).filter(([code]) => code !== "200");
 
   return (
-    <article
+    <m.article
       id={endpoint.slug}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       className="scroll-mt-6 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--cl-border)]/50 px-5 py-4">
@@ -220,7 +224,7 @@ function EndpointDocCard({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setResponseTab(tabId)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all duration-200 ease-out ${
                       active
                         ? "bg-[var(--cl-surface)] text-[var(--cl-text)] shadow-xs"
                         : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
@@ -234,13 +238,27 @@ function EndpointDocCard({
           </div>
 
           {responseTab === "example" ? (
-            <pre tabIndex={0} aria-label={`Ejemplo JSON de ${endpoint.path}`} className={CODE_BOX}>
+            <m.pre
+              key="resp-example"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.18 }}
+              tabIndex={0}
+              aria-label={`Ejemplo JSON de ${endpoint.path}`}
+              className={CODE_BOX}
+            >
               <code>{example}</code>
-            </pre>
+            </m.pre>
           ) : null}
 
           {responseTab === "schema" ? (
-            <ul className="flex max-h-80 flex-col divide-y divide-[var(--cl-border)]/40 overflow-y-auto rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]">
+            <m.ul
+              key="resp-schema"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.18 }}
+              className="flex max-h-80 flex-col divide-y divide-[var(--cl-border)]/40 overflow-y-auto rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]"
+            >
               {fields.map((field, idx) => (
                 <li
                   key={`${field.name}-${idx}`}
@@ -269,11 +287,17 @@ function EndpointDocCard({
                   ) : null}
                 </li>
               ))}
-            </ul>
+            </m.ul>
           ) : null}
 
           {responseTab === "errors" ? (
-            <ul className="flex flex-col divide-y divide-[var(--cl-border)]/40 rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]">
+            <m.ul
+              key="resp-errors"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.18 }}
+              className="flex flex-col divide-y divide-[var(--cl-border)]/40 rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]"
+            >
               {errorResponses.map(([code, raw]) => {
                 const resolved = resolveResponse(doc, raw);
                 const headers = Object.keys(resolved.headers ?? {});
@@ -289,11 +313,11 @@ function EndpointDocCard({
                   </li>
                 );
               })}
-            </ul>
+            </m.ul>
           ) : null}
         </div>
       </div>
-    </article>
+    </m.article>
   );
 }
 
@@ -344,9 +368,9 @@ export function DeveloperDocsSections({
               role="tab"
               aria-selected={selected}
               onClick={() => setTab(tabId)}
-              className={`min-h-[40px] rounded-xl px-3 text-xs font-bold transition-colors ${
+              className={`min-h-[40px] rounded-xl px-3 text-xs font-bold transition-all duration-200 ease-out ${
                 selected
-                  ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
+                  ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)] shadow-xs"
                   : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
               }`}
             >
@@ -357,7 +381,15 @@ export function DeveloperDocsSections({
       </div>
 
       {currentTab === "quickstart" ? (
-        <section id="auth" aria-labelledby="auth-guide-heading" className={`${CARD} scroll-mt-6 flex flex-col gap-4`}>
+        <m.section
+          key="tab-quickstart"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          id="auth"
+          aria-labelledby="auth-guide-heading"
+          className={`${CARD} scroll-mt-6 flex flex-col gap-4`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="auth-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
               Autenticación con API Key
@@ -390,11 +422,18 @@ export function DeveloperDocsSections({
               {`curl -s "https://tu-dominio.example/api/v1/arrivals?origin=santa_fe&limit=6" \\\n  -H "X-API-Key: cl_dev_tu_api_key"`}
             </pre>
           </div>
-        </section>
+        </m.section>
       ) : null}
 
       {currentTab === "endpoints" && selectedEndpoint ? (
-        <section aria-label="Referencia de Endpoints" className="flex flex-col gap-3">
+        <m.section
+          key="tab-endpoints"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          aria-label="Referencia de Endpoints"
+          className="flex flex-col gap-3"
+        >
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-2">
             {PUBLIC_ENDPOINTS.map((ep) => {
               const selected = ep.slug === selectedEndpoint.slug;
@@ -403,9 +442,9 @@ export function DeveloperDocsSections({
                   key={ep.slug}
                   type="button"
                   onClick={() => onSelectEndpoint(ep.slug)}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 font-mono text-xs transition-colors ${
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 font-mono text-xs transition-all duration-200 ease-out ${
                     selected
-                      ? "bg-[var(--cl-accent)] font-bold text-[var(--cl-accent-fg)]"
+                      ? "bg-[var(--cl-accent)] font-bold text-[var(--cl-accent-fg)] shadow-xs"
                       : "text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
                   }`}
                 >
@@ -422,11 +461,17 @@ export function DeveloperDocsSections({
             showConsoleAction={showConsoleAction}
             onSelectForConsole={onSelectEndpoint}
           />
-        </section>
+        </m.section>
       ) : null}
 
       {currentTab === "rules" ? (
-        <div className="flex flex-col gap-4">
+        <m.div
+          key="tab-rules"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col gap-4"
+        >
           <section id="gps" aria-labelledby="gps-guide-heading" className={`${CARD} scroll-mt-6 flex flex-col gap-3`}>
             <h2 id="gps-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
               Cómo calculamos los tiempos y el GPS
@@ -476,7 +521,7 @@ export function DeveloperDocsSections({
               ))}
             </ul>
           </section>
-        </div>
+        </m.div>
       ) : null}
     </div>
   );

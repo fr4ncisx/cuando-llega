@@ -880,6 +880,8 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     ).toBeVisible();
     await expect(page.getByText("1/1 activas")).toBeVisible();
     await expect(page.getByRole("button", { name: /Límite de 1 key activa alcanzado/ })).toBeDisabled();
+    await expect(page.locator('section[aria-label="Referencia de Endpoints"]')).toHaveCSS("opacity", "1");
+    await expect(page.locator("article#arrivals")).toHaveCSS("opacity", "1");
 
     const authAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(authAxe.violations).toEqual([]);

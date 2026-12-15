@@ -560,7 +560,7 @@ export function ArrivalsBoard({
                     {selected ? (
                       <m.span
                         layoutId="origin-active-pill"
-                        transition={{ duration: 0.08, ease: "easeOut" }}
+                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
                         className="absolute inset-0 rounded-xl bg-[var(--cl-accent)] shadow-xs"
                       />
                     ) : null}
@@ -581,9 +581,9 @@ export function ArrivalsBoard({
         {children}
         <m.div
           key={activeTab}
-          initial={hasNavigated ? { x: navDirection * 14 } : false}
-          animate={{ x: 0 }}
-          transition={{ duration: 0.12, ease: "easeOut" }}
+          initial={hasNavigated ? { opacity: 0, x: navDirection * 18 } : false}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           className="flex min-h-0 flex-1 flex-col gap-2"
         >
             {activeTab === "map" ? (
@@ -916,7 +916,7 @@ export function ArrivalsBoard({
               {isCurrent ? (
                 <m.span
                   layoutId="nav-active-pill"
-                  transition={{ type: "spring", stiffness: 500, damping: 36 }}
+                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
                   className="absolute inset-0 rounded-xl bg-[var(--cl-surface)]"
                 />
               ) : null}

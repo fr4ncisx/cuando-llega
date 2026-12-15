@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import * as m from "motion/react-m";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { buildPassengerOrigin } from "@/domain/developers-url";
 import { isValidEmailAddress, localizeAuthError } from "@/domain/auth-errors";
@@ -563,7 +564,13 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
       </nav>
 
       {mode === "docs" ? (
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)_400px]">
+        <m.div
+          key="docs-workspace"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)_400px]"
+        >
           <nav
             aria-label="Navegación documentación API"
             className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-4 lg:sticky lg:top-6"
@@ -635,7 +642,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             origin={originUrl}
             showAccountHint
           />
-        </div>
+        </m.div>
       ) : loading ? (
         <section className="mx-auto w-full max-w-md rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-6 text-xs text-[var(--cl-muted)]">
           Verificando sesión de desarrollador...
@@ -866,7 +873,13 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
           />
         </div>
       ) : (
-        <div className="mx-auto my-auto grid w-full max-w-5xl grid-cols-1 items-center gap-8 py-4 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12">
+        <m.div
+          key="portal-entry"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="mx-auto my-auto grid w-full max-w-5xl grid-cols-1 items-center gap-8 py-4 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12"
+        >
           <section aria-label="Resumen de la API" className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
               <span className="w-fit rounded-lg border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--cl-text)]">
@@ -936,9 +949,9 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                     setFieldErrors({});
                     setAuthTab(tab);
                   }}
-                  className={`min-h-[44px] rounded-lg px-3 text-xs font-bold ${
+                  className={`min-h-[44px] rounded-lg px-3 text-xs font-bold transition-all duration-200 ease-out ${
                     selected
-                      ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
+                      ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)] shadow-xs"
                       : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
                   }`}
                 >
@@ -965,7 +978,15 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             </div>
           ) : null}
 
-          <form noValidate onSubmit={handleAuthSubmit} className="flex flex-col gap-4">
+          <m.form
+            key={authTab}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            noValidate
+            onSubmit={handleAuthSubmit}
+            className="flex flex-col gap-4"
+          >
             {authTab === "register" ? (
               <div className="hidden" aria-hidden="true">
                 <label htmlFor="dev-website">Sitio web</label>
@@ -1299,9 +1320,9 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                   ? "Crear cuenta"
                   : "Iniciar sesión"}
             </button>
-          </form>
+          </m.form>
         </section>
-        </div>
+        </m.div>
       )}
 
       <footer className="mt-auto flex items-center justify-end border-t border-[var(--cl-border)]/35 pt-4">

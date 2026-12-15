@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
+import * as m from "motion/react-m";
 import { useMemo, useState } from "react";
 import { PUBLIC_ENDPOINTS } from "./DeveloperDocsSections";
 import { buildSnippet, type SnippetLang } from "./openapi-model";
@@ -73,9 +74,9 @@ export function DeveloperConsoleSidebar({
                   setQuery("");
                   onSelectEndpoint(ep.slug);
                 }}
-                className={`min-h-[44px] rounded-lg px-2 text-xs font-bold capitalize ${
+                className={`min-h-[44px] rounded-lg px-2 text-xs font-bold capitalize transition-all duration-200 ease-out ${
                   selected
-                    ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
+                    ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)] shadow-xs"
                     : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
                 }`}
               >
@@ -122,9 +123,9 @@ export function DeveloperConsoleSidebar({
               role="tab"
               aria-selected={lang === value}
               onClick={() => setLang(value)}
-              className={`min-h-[44px] rounded-lg px-2 text-xs font-bold ${
+              className={`min-h-[44px] rounded-lg px-2 text-xs font-bold transition-all duration-200 ease-out ${
                 lang === value
-                  ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
+                  ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)] shadow-xs"
                   : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
               }`}
             >
@@ -132,13 +133,17 @@ export function DeveloperConsoleSidebar({
             </button>
           ))}
         </div>
-        <pre
+        <m.pre
+          key={`${lang}-${activeEndpoint.slug}`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.18 }}
           tabIndex={0}
           aria-label={`Ejemplo ${lang}`}
           className="max-h-40 overflow-auto rounded-lg border border-[var(--cl-border)]/50 bg-[var(--cl-bg)] p-2.5 font-mono text-[11px] leading-relaxed text-[var(--cl-text)]"
         >
           <code>{snippet}</code>
-        </pre>
+        </m.pre>
         <button
           type="button"
           onClick={() => void handleCopySnippet()}
