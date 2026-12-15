@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CuandoLlega API Pública",
-    "version": "V20261214",
+    "version": "V20261215",
     "description": "Arribos, avisos y corredor Santa Fe y Paraná. Autenticación con API key y cuota de 60 solicitudes por minuto."
   },
   "paths": {

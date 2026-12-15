@@ -1,6 +1,6 @@
 {
   "name": "cuandollega",
-  "version": "V20261214",
+  "version": "V20261215",
   "private": true,
   "workspaces": [
     "frontend"

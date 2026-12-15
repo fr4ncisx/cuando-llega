@@ -1,5 +1,10 @@
 # Changelog / Registro de cambios
 
+## V20261215
+
+- **EN:** Redesign brand icon/favicon, adopt WCAG 2.2 AA Indigo/Cyan palette, separate `Más` into `General` and `Privacidad`, streamline the developer portal with single-sidebar docs navigation, align corridor routes and alerts to the real interurban crossing, unify `4xx`/`5xx` error views, harden BFF/container security, refactor backend/frontend modules, and add GitHub Actions PR CI with SHA-pinned actions and Dependabot.
+- **ES:** Rediseño de ícono/favicon de marca, paleta Índigo/Cian WCAG 2.2 AA, separación de `Más` en `General` y `Privacidad`, portal de desarrolladores con navegación lateral única sin saltos de scroll, trazas y alertas alineadas al cruce real, vistas unificadas `4xx`/`5xx`, endurecimiento de seguridad en BFF/contenedores, refactorización modular y workflow de CI en GitHub Actions con acciones pineadas por SHA y Dependabot.
+
 ## V20261214
 
 - **EN:** Initialize full-stack workspace (`backend/transit`, `backend/telemetry-auth`, `frontend`, `infra`, `scripts`, `compose.yaml`, `compose.dev.yaml`), bilingual documentation (`README.md`, `README.es.md`), strict `.gitignore` rules, and Git Flow on `develop`.
