@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { useMemo, useState } from "react";
 import spec from "./openapi.public.json";
 
@@ -94,136 +94,181 @@ const BEST_PRACTICES = [
   },
 ] as const;
 
-function SchemaFieldList({ endpoint }: Readonly<{ endpoint: EndpointView }>) {
-  const okSchema = endpoint.operation.responses["200"]?.content?.["application/json"]?.schema;
-  const fields = useMemo(() => (okSchema ? flattenSchema(doc, okSchema) : []), [okSchema]);
-  const example = useMemo(() => (okSchema ? JSON.stringify(exampleValue(doc, okSchema), null, 2) : ""), [okSchema]);
-
-  return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <h4 className="text-xs font-bold uppercase tracking-wide text-[var(--cl-muted)]">
-        Esquema de respuesta 200 OK
-      </h4>
-      <ul className="flex flex-col divide-y divide-[var(--cl-border)]/40 rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]">
-        {fields.map((field, idx) => (
-          <li
-            key={`${field.name}-${idx}`}
-            style={{ paddingLeft: `${14 + field.depth * 18}px` }}
-            className="flex flex-col gap-1 py-2.5 pr-4 text-xs"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <code className="font-mono font-bold text-[var(--cl-text)]">{field.name}</code>
-              <span className="font-mono text-[11px] text-[var(--cl-muted)]">{field.type}</span>
-              {field.nullable ? (
-                <span className="rounded bg-[var(--cl-surface)] px-1.5 py-0.5 text-[10px] text-[var(--cl-muted)]">
-                  nullable
-                </span>
-              ) : null}
-              {field.required ? (
-                <span className="rounded bg-[var(--cl-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--cl-accent)]">
-                  requerido
-                </span>
-              ) : null}
-            </div>
-            {field.description ? <p className="text-[11px] text-[var(--cl-muted)]">{field.description}</p> : null}
-            {field.enumValues ? (
-              <p className="font-mono text-[11px] text-[var(--cl-muted)]">
-                Valores: {field.enumValues.join(", ")}
-              </p>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-
-      <h4 className="text-xs font-bold uppercase tracking-wide text-[var(--cl-muted)]">Ejemplo 200 OK (JSON)</h4>
-      <pre tabIndex={0} aria-label={`Ejemplo JSON de ${endpoint.path}`} className={CODE_BOX}>
-        <code>{example}</code>
-      </pre>
-    </div>
-  );
-}
+type EndpointResponseTab = "example" | "schema" | "errors";
 
 function EndpointDocCard({
   endpoint,
   isSelected,
+  showConsoleAction,
   onSelectForConsole,
 }: Readonly<{
   endpoint: EndpointView;
   isSelected: boolean;
+  showConsoleAction: boolean;
   onSelectForConsole: (slug: string) => void;
 }>) {
-  const [expanded, setExpanded] = useState(true);
+  const [responseTab, setResponseTab] = useState<EndpointResponseTab>("example");
+  const okSchema = endpoint.operation.responses["200"]?.content?.["application/json"]?.schema;
+  const fields = useMemo(() => (okSchema ? flattenSchema(doc, okSchema) : []), [okSchema]);
+  const example = useMemo(
+    () => (okSchema ? JSON.stringify(exampleValue(doc, okSchema), null, 2) : ""),
+    [okSchema],
+  );
   const errorResponses = Object.entries(endpoint.operation.responses).filter(([code]) => code !== "200");
 
   return (
     <article
       id={endpoint.slug}
-      className={`scroll-mt-6 rounded-2xl border bg-[var(--cl-surface)] ${
-        isSelected ? "border-[var(--cl-accent)]" : "border-[var(--cl-border)]/70"
-      }`}
+      className="scroll-mt-6 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
-          className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-left"
-        >
-          <span className="rounded bg-[var(--cl-accent)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--cl-accent-fg)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--cl-border)]/50 px-5 py-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="rounded-md bg-[var(--cl-accent)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--cl-accent-fg)]">
             GET
           </span>
           <div className="min-w-0">
             <code className="block truncate font-mono text-sm font-bold text-[var(--cl-text)]">{endpoint.path}</code>
-            <span className="block truncate text-xs text-[var(--cl-muted)]">{endpoint.operation.summary}</span>
+            <p className="truncate text-xs text-[var(--cl-muted)]">{endpoint.operation.summary}</p>
           </div>
-          <ChevronDown
-            aria-hidden="true"
-            className={`ml-auto h-4 w-4 shrink-0 text-[var(--cl-muted)] transition-transform ${expanded ? "rotate-180" : ""}`}
-          />
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => onSelectForConsole(endpoint.slug)}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 text-xs font-semibold text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
-        >
-          <Play aria-hidden="true" className="h-3.5 w-3.5" />
-          <span>{isSelected ? "En consola" : "Cargar en consola"}</span>
-        </button>
+        {showConsoleAction && !isSelected ? (
+          <button
+            type="button"
+            onClick={() => onSelectForConsole(endpoint.slug)}
+            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 text-xs font-semibold text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
+          >
+            <Play aria-hidden="true" className="h-3.5 w-3.5" />
+            <span>Probar en consola</span>
+          </button>
+        ) : null}
       </div>
 
-      {expanded ? (
-        <div className="flex min-w-0 flex-col gap-5 border-t border-[var(--cl-border)]/50 p-5">
-          <p className="text-xs leading-relaxed text-[var(--cl-text)]">{endpoint.operation.description}</p>
+      <div className="flex min-w-0 flex-col gap-5 p-5">
+        <p className="text-xs leading-relaxed text-[var(--cl-muted)]">{endpoint.operation.description}</p>
 
-          <div className="flex flex-col gap-2">
-            <h4 className="text-xs font-bold uppercase tracking-wide text-[var(--cl-muted)]">Parámetros Query</h4>
-            <ul className="flex flex-col divide-y divide-[var(--cl-border)]/40 rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]">
-              {endpoint.operation.parameters.map((param) => (
-                <li key={param.name} className="flex flex-col gap-1 px-3.5 py-2.5 text-xs">
+        <div className="flex flex-col gap-2">
+          <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--cl-muted)]">
+            Parámetros Query
+          </h4>
+          {endpoint.operation.parameters.length === 0 ? (
+            <p className="rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)] px-3.5 py-2.5 text-xs text-[var(--cl-muted)]">
+              Este endpoint no requiere parámetros de consulta.
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--cl-border)]/45 text-[11px] uppercase tracking-wide text-[var(--cl-muted)]">
+                    <th className="px-3.5 py-2.5 font-semibold">Parámetro</th>
+                    <th className="px-3.5 py-2.5 font-semibold">Valores</th>
+                    <th className="px-3.5 py-2.5 font-semibold">Descripción</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--cl-border)]/35">
+                  {endpoint.operation.parameters.map((param) => (
+                    <tr key={param.name} className="align-top">
+                      <td className="whitespace-nowrap px-3.5 py-2.5">
+                        <div className="flex items-center gap-1.5">
+                          <code className="font-mono font-bold text-[var(--cl-text)]">{param.name}</code>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                              param.required
+                                ? "bg-[var(--cl-accent)]/15 text-[var(--cl-accent)]"
+                                : "bg-[var(--cl-surface)] text-[var(--cl-muted)]"
+                            }`}
+                          >
+                            {param.required ? "obligatorio" : "opcional"}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-[11px] text-[var(--cl-muted)]">
+                        {param.schema.enum ? param.schema.enum.join(" | ") : param.schema.type ?? "string"}
+                        {param.schema.default === undefined ? "" : ` (def: ${String(param.schema.default)})`}
+                      </td>
+                      <td className="min-w-[200px] px-3.5 py-2.5 text-[11px] leading-relaxed text-[var(--cl-muted)]">
+                        {param.description}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--cl-muted)]">Respuesta</h4>
+            <div role="tablist" aria-label="Detalle de respuesta" className="inline-flex gap-1 rounded-xl bg-[var(--cl-bg)] p-1">
+              {(
+                [
+                  ["example", "Ejemplo 200 OK"],
+                  ["schema", `Campos (${fields.length})`],
+                  ["errors", `Errores (${errorResponses.length})`],
+                ] as const
+              ).map(([tabId, label]) => {
+                const active = responseTab === tabId;
+                return (
+                  <button
+                    key={tabId}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setResponseTab(tabId)}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      active
+                        ? "bg-[var(--cl-surface)] text-[var(--cl-text)] shadow-xs"
+                        : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {responseTab === "example" ? (
+            <pre tabIndex={0} aria-label={`Ejemplo JSON de ${endpoint.path}`} className={CODE_BOX}>
+              <code>{example}</code>
+            </pre>
+          ) : null}
+
+          {responseTab === "schema" ? (
+            <ul className="flex max-h-80 flex-col divide-y divide-[var(--cl-border)]/40 overflow-y-auto rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]">
+              {fields.map((field, idx) => (
+                <li
+                  key={`${field.name}-${idx}`}
+                  style={{ paddingLeft: `${14 + field.depth * 16}px` }}
+                  className="flex flex-col gap-0.5 py-2 pr-4 text-xs"
+                >
                   <div className="flex flex-wrap items-center gap-2">
-                    <code className="font-mono font-bold text-[var(--cl-text)]">{param.name}</code>
-                    <span className="font-mono text-[11px] text-[var(--cl-muted)]">{param.in}</span>
-                    <span className="rounded bg-[var(--cl-surface)] px-1.5 py-0.5 text-[10px] text-[var(--cl-muted)]">
-                      {param.required ? "obligatorio" : "opcional"}
-                    </span>
+                    <code className="font-mono font-bold text-[var(--cl-text)]">{field.name}</code>
+                    <span className="font-mono text-[11px] text-[var(--cl-muted)]">{field.type}</span>
+                    {field.nullable ? (
+                      <span className="rounded bg-[var(--cl-surface)] px-1.5 py-0.5 text-[10px] text-[var(--cl-muted)]">
+                        nullable
+                      </span>
+                    ) : null}
+                    {field.required ? (
+                      <span className="rounded bg-[var(--cl-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--cl-accent)]">
+                        requerido
+                      </span>
+                    ) : null}
                   </div>
-                  <p className="text-[11px] text-[var(--cl-muted)]">{param.description}</p>
-                  {param.schema.enum ? (
+                  {field.description ? <p className="text-[11px] text-[var(--cl-muted)]">{field.description}</p> : null}
+                  {field.enumValues ? (
                     <p className="font-mono text-[11px] text-[var(--cl-muted)]">
-                      Enum: {param.schema.enum.join(", ")}
-                      {param.schema.default === undefined ? "" : ` (defecto ${String(param.schema.default)})`}
+                      Valores: {field.enumValues.join(" | ")}
                     </p>
                   ) : null}
                 </li>
               ))}
             </ul>
-          </div>
+          ) : null}
 
-          <SchemaFieldList endpoint={endpoint} />
-
-          <div className="flex flex-col gap-2">
-            <h4 className="text-xs font-bold uppercase tracking-wide text-[var(--cl-muted)]">Respuestas de Error</h4>
+          {responseTab === "errors" ? (
             <ul className="flex flex-col divide-y divide-[var(--cl-border)]/40 rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]">
               {errorResponses.map(([code, raw]) => {
                 const resolved = resolveResponse(doc, raw);
@@ -235,17 +280,15 @@ function EndpointDocCard({
                       <span className="text-[var(--cl-muted)]">{resolved.description}</span>
                     </div>
                     {headers.length > 0 ? (
-                      <p className="font-mono text-[11px] text-[var(--cl-muted)]">
-                        Headers: {headers.join(", ")}
-                      </p>
+                      <p className="font-mono text-[11px] text-[var(--cl-muted)]">Headers: {headers.join(", ")}</p>
                     ) : null}
                   </li>
                 );
               })}
             </ul>
-          </div>
+          ) : null}
         </div>
-      ) : null}
+      </div>
     </article>
   );
 }
@@ -256,12 +299,14 @@ export function DeveloperDocsSections({
   rateLimitPerMin,
   activeTab: controlledTab,
   onTabChange,
+  showConsoleAction = false,
 }: Readonly<{
   activeEndpointSlug: string;
   onSelectEndpoint: (slug: string) => void;
   rateLimitPerMin: number;
   activeTab?: DocsTab;
   onTabChange?: (tab: DocsTab) => void;
+  showConsoleAction?: boolean;
 }>) {
   const [internalTab, setInternalTab] = useState<DocsTab>("quickstart");
   const currentTab = controlledTab ?? internalTab;
@@ -370,6 +415,7 @@ export function DeveloperDocsSections({
             key={selectedEndpoint.slug}
             endpoint={selectedEndpoint}
             isSelected={selectedEndpoint.slug === activeEndpointSlug}
+            showConsoleAction={showConsoleAction}
             onSelectForConsole={onSelectEndpoint}
           />
         </section>

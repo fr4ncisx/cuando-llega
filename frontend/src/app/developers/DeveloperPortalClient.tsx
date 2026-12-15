@@ -704,6 +704,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
               rateLimitPerMin={rateLimitPerMin}
               activeTab={docsTab}
               onTabChange={setDocsTab}
+              showConsoleAction
             />
           </div>
 
