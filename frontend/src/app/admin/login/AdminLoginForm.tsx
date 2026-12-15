@@ -12,11 +12,24 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
   const [password, setPassword] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
   const handleCredentialsSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMsg(null);
+    const nextErrors: Record<string, string> = {};
+    if (username.trim().length < 3) {
+      nextErrors.username = "Ingresá tu usuario (mínimo 3 caracteres).";
+    }
+    if (password.length < 8) {
+      nextErrors.password = "Ingresá tu contraseña (mínimo 8 caracteres).";
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+    setFieldErrors({});
     setSubmitting(true);
     try {
       const res = await fetch("/api/admin/auth/login", {
@@ -41,6 +54,11 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
   const handleOtpSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMsg(null);
+    if (!/^\d{6}$/.test(otpCode)) {
+      setFieldErrors({ otp: "Ingresá los 6 dígitos del código OTP." });
+      return;
+    }
+    setFieldErrors({});
     setSubmitting(true);
     try {
       const res = await fetch("/api/admin/auth/verify-otp", {
@@ -85,7 +103,7 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
       ) : null}
 
       {step === "credentials" ? (
-        <form onSubmit={handleCredentialsSubmit} className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-5">
+        <form noValidate onSubmit={handleCredentialsSubmit} className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-5">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="admin-username" className="text-xs font-semibold">
               Usuario
@@ -95,12 +113,22 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
               name="username"
               type="text"
               autoComplete="username"
-              required
-              minLength={3}
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="min-h-[44px] rounded-lg border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 text-base text-[var(--cl-text)]"
+              aria-invalid={Boolean(fieldErrors.username)}
+              aria-describedby={fieldErrors.username ? "admin-username-error" : undefined}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, username: "" }));
+              }}
+              className={`min-h-[44px] rounded-lg border bg-[var(--cl-bg)] px-3 text-base text-[var(--cl-text)] ${
+                fieldErrors.username ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
+              }`}
             />
+            {fieldErrors.username ? (
+              <p id="admin-username-error" role="alert" className="text-[11px] font-medium text-[var(--cl-danger)]">
+                {fieldErrors.username}
+              </p>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -112,12 +140,22 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
               name="password"
               type="password"
               autoComplete="current-password"
-              required
-              minLength={8}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="min-h-[44px] rounded-lg border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 text-base text-[var(--cl-text)]"
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby={fieldErrors.password ? "admin-password-error" : undefined}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, password: "" }));
+              }}
+              className={`min-h-[44px] rounded-lg border bg-[var(--cl-bg)] px-3 text-base text-[var(--cl-text)] ${
+                fieldErrors.password ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
+              }`}
             />
+            {fieldErrors.password ? (
+              <p id="admin-password-error" role="alert" className="text-[11px] font-medium text-[var(--cl-danger)]">
+                {fieldErrors.password}
+              </p>
+            ) : null}
           </div>
 
           <button
@@ -129,7 +167,7 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
           </button>
         </form>
       ) : (
-        <form onSubmit={handleOtpSubmit} className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-5">
+        <form noValidate onSubmit={handleOtpSubmit} className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-5">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="otp-input" className="text-xs font-semibold">
               Código OTP
@@ -145,14 +183,23 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
-              pattern="\d{6}"
               maxLength={6}
-              aria-describedby="otp-format-hint"
-              required
+              aria-invalid={Boolean(fieldErrors.otp)}
+              aria-describedby={fieldErrors.otp ? "otp-format-hint otp-input-error" : "otp-format-hint"}
               value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              className="min-h-[48px] rounded-lg border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 text-xl tracking-[0.35em] text-[var(--cl-text)]"
+              onChange={(e) => {
+                setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                setFieldErrors((prev) => ({ ...prev, otp: "" }));
+              }}
+              className={`min-h-[48px] rounded-lg border bg-[var(--cl-bg)] px-3 text-xl tracking-[0.35em] text-[var(--cl-text)] ${
+                fieldErrors.otp ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
+              }`}
             />
+            {fieldErrors.otp ? (
+              <p id="otp-input-error" role="alert" className="text-[11px] font-medium text-[var(--cl-danger)]">
+                {fieldErrors.otp}
+              </p>
+            ) : null}
           </div>
 
           <button

@@ -39,6 +39,17 @@ const EXACT_ERROR_MAP: Record<string, string> = {
     "Ocurrió un error interno en el servidor. Intentá nuevamente en unos minutos.",
 };
 
+export function isValidEmailAddress(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 254 || /\s/.test(trimmed)) return false;
+  const parts = trimmed.split("@");
+  if (parts.length !== 2) return false;
+  const [local, domain] = parts;
+  if (!local || !domain) return false;
+  if (domain.startsWith(".") || domain.endsWith(".") || !domain.includes(".")) return false;
+  return domain.split(".").every((segment) => segment.length > 0);
+}
+
 export function localizeAuthError(
   rawError: string | null | undefined,
   fallback = "No se pudo completar la operación. Intentá nuevamente.",

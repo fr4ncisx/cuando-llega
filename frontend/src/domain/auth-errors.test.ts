@@ -1,5 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { localizeAuthError } from "./auth-errors";
+import { isValidEmailAddress, localizeAuthError } from "./auth-errors";
+
+describe("isValidEmailAddress", () => {
+  test("validates standard email structure without browser native tooltips", () => {
+    expect(isValidEmailAddress("equipo@santafe.gob.ar")).toBe(true);
+    expect(isValidEmailAddress("asd")).toBe(false);
+    expect(isValidEmailAddress("a@b")).toBe(false);
+    expect(isValidEmailAddress("a@.com")).toBe(false);
+  });
+});
 
 describe("localizeAuthError", () => {
   test("translates backend English auth errors to clear Spanish messages", () => {
