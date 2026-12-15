@@ -71,19 +71,43 @@ func RunMigrationsAndDevBootstrap(
 	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM telemetry_auth.admin_accounts").Scan(&count); err != nil {
 		return fmt.Errorf("count admin_accounts: %w", err)
 	}
-	if count > 0 {
-		return nil
+	if count == 0 {
+		hash, err := security.HashPassword(devPassword)
+		if err != nil {
+			return err
+		}
+		if _, err := pool.Exec(
+			ctx,
+			"INSERT INTO telemetry_auth.admin_accounts (username, password_hash) VALUES ($1, $2) ON CONFLICT (username) DO NOTHING",
+			devUser,
+			hash,
+		); err != nil {
+			return err
+		}
 	}
 
-	hash, err := security.HashPassword(devPassword)
-	if err != nil {
-		return err
+	var devCount int
+	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM telemetry_auth.developer_accounts").Scan(&devCount); err != nil {
+		return fmt.Errorf("count developer_accounts: %w", err)
 	}
-	_, err = pool.Exec(
-		ctx,
-		"INSERT INTO telemetry_auth.admin_accounts (username, password_hash) VALUES ($1, $2) ON CONFLICT (username) DO NOTHING",
-		devUser,
-		hash,
-	)
-	return err
+	if devCount == 0 {
+		devHash, err := security.HashPassword("DevPassword!2026")
+		if err != nil {
+			return err
+		}
+		if _, err := pool.Exec(
+			ctx,
+			`INSERT INTO telemetry_auth.developer_accounts (id, email, display_name, password_hash, organization, intended_use)
+			 VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (email) DO NOTHING`,
+			"dev-bootstrap-local",
+			"dev@cuandollega.local",
+			"Desarrollador Demo",
+			devHash,
+			"CuandoLlega Dev",
+			"Pruebas locales de integracion API",
+		); err != nil {
+			return err
+		}
+	}
+	return nil
 }

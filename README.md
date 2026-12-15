@@ -157,7 +157,7 @@ Set these variables in `.env` based on `.env.example`.
 
 1. Run `bun run dev` to start PostgreSQL in Docker and run `transit` on port `8081`, `telemetry-auth` on port `8082`, and `frontend` on port `3000`.
 2. Open `http://localhost:3000` in your browser to inspect live arrivals, corridor map, and alerts.
-3. Open `http://localhost:3000/developers` to generate API keys and test `/api/v1/arrivals`, `/api/v1/alerts`, and `/api/v1/corridor`.
+3. Open `http://developers.localhost:3000` in your browser to generate API keys and test `/api/v1/arrivals`, `/api/v1/alerts`, and `/api/v1/corridor`. When running exclusively with `APP_ENV=development`, migrations seed a test developer account (`dev@cuandollega.local` / `DevPassword!2026`); this bootstrap account is never created in `production`.
 4. Run `bun run down` when finished to stop and remove Docker containers and volumes.
 
 ### Verification Commands
