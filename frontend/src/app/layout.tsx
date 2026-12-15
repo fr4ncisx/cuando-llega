@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
+import { isDevelopersHost } from "@/domain/developers-url";
 import { MotionProvider } from "@/presentation/components/MotionProvider";
 import "./globals.css";
 
@@ -26,7 +27,9 @@ const FOUC_GUARD_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const headerStore = await headers();
-  const isDevelopersSurface = headerStore.get("x-cl-surface") === "developers";
+  const rawHost = headerStore.get("x-forwarded-host") || headerStore.get("host");
+  const isDevelopersSurface =
+    headerStore.get("x-cl-surface") === "developers" || isDevelopersHost(rawHost);
 
   return (
     <html lang="es" className={plusJakarta.variable} suppressHydrationWarning>

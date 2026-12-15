@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowLeft,
   Check,
   Circle,
   Copy,
@@ -18,6 +17,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { buildPassengerOrigin } from "@/domain/developers-url";
 import { solvePowChallenge } from "@/domain/pow-challenge";
 import { buildDeveloperSecurityHeaders } from "@/domain/device-fingerprint";
+import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { SupportCornerBadge } from "@/presentation/components/SupportCornerBadge";
 import { ThemeToggle } from "@/presentation/components/ThemeToggle";
 import { DeveloperConsoleSidebar } from "./docs/DeveloperConsoleSidebar";
@@ -415,11 +415,11 @@ export function DeveloperPortalClient() {
         <div className="flex min-w-0 items-center gap-3">
           <a
             href={passengerHref}
-            aria-label="Volver a horarios"
-            title="Volver a horarios"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
+            aria-label="Ir a horarios de CuandoLlega"
+            title="Ir a horarios de CuandoLlega"
+            className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cl-accent)]"
           >
-            <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.1} />
+            <BrandLogo className="h-9 w-9" />
           </a>
           <div className="min-w-0">
             <h1 className="font-display truncate text-xl font-bold tracking-tight text-[var(--cl-text)]">
@@ -659,7 +659,16 @@ export function DeveloperPortalClient() {
           />
         </div>
       ) : (
-        <section className="mx-auto flex w-full max-w-lg flex-col gap-3.5 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-5">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_440px]">
+          <div className="min-w-0">
+            <DeveloperDocsSections
+              activeEndpointSlug={activeEndpointSlug}
+              onSelectEndpoint={setActiveEndpointSlug}
+              rateLimitPerMin={rateLimitPerMin}
+            />
+          </div>
+
+          <section className="flex w-full flex-col gap-3.5 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-5 lg:sticky lg:top-6">
           <div
             role="tablist"
             aria-label="Acceso desarrolladores"
@@ -991,6 +1000,7 @@ export function DeveloperPortalClient() {
             </button>
           </form>
         </section>
+        </div>
       )}
     </main>
   );
