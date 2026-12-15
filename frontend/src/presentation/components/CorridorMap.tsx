@@ -136,7 +136,7 @@ function buildBusMarkerIcon(
     className: selected ? "cl-bus-marker-wrapper cl-bus-marker-selected" : "cl-bus-marker-wrapper",
     iconSize: [hitboxSize, hitboxSize],
     iconAnchor: [hitboxHalf, hitboxHalf],
-    html: `<div style="width:${hitboxSize}px;height:${hitboxSize}px;display:flex;align-items:center;justify-content:center;"><div style="position:relative;width:${visualSize}px;height:${visualSize}px;border-radius:9999px;background:${bgColor};border:${borderRing};opacity:${opacity};display:flex;align-items:center;justify-content:center;box-shadow:${halo};"><img src="${markUrl}" alt="" width="${visualSize}" height="${visualSize}" style="width:100%;height:100%;object-fit:contain;border-radius:9999px;display:block;pointer-events:none;"/>${badgeHtml}</div></div>`,
+    html: `<div style="width:${hitboxSize}px;height:${hitboxSize}px;display:flex;align-items:center;justify-content:center;pointer-events:none;"><div style="position:relative;width:${visualSize}px;height:${visualSize}px;border-radius:9999px;background:${bgColor};border:${borderRing};opacity:${opacity};display:flex;align-items:center;justify-content:center;box-shadow:${halo};pointer-events:auto;"><img src="${markUrl}" alt="" width="${visualSize}" height="${visualSize}" style="width:100%;height:100%;object-fit:contain;border-radius:9999px;display:block;pointer-events:none;"/>${badgeHtml}</div></div>`,
   });
 }
 
@@ -249,6 +249,7 @@ export function CorridorMap({
   const prevOriginRef = useRef<TerminalId>(origin);
   const hasFittedBoundsRef = useRef<boolean>(false);
   const snapshotAnchorMsRef = useRef<number>(Date.now());
+  const lastFocusedAlertIdRef = useRef<string | null>(null);
   const latestDataRef = useRef<{
     origin: TerminalId;
     liveVehicles: readonly (ArrivalItem & { latitude: number; longitude: number })[];
@@ -495,7 +496,9 @@ export function CorridorMap({
           setSelectedAlertId(null);
           setSelectedVehicleId(key);
           const pos = marker.getLatLng();
-          map.panTo([pos.lat, pos.lng], { animate: true });
+          if (!map.getBounds().contains(pos)) {
+            map.panTo([pos.lat, pos.lng], { animate: true });
+          }
         });
         busLayerRef.current.set(key, {
           marker,
@@ -617,13 +620,22 @@ export function CorridorMap({
     }
 
     pruneRemovedAlertMarkers(alertLayerRef.current, activeAlertKeys);
+  }, [alerts, selectedAlertId]);
 
-    if (!focusedAlertId) return;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!focusedAlertId) {
+      lastFocusedAlertIdRef.current = null;
+      return;
+    }
+    if (lastFocusedAlertIdRef.current === focusedAlertId) return;
     const target = alerts.find((a) => a.id === focusedAlertId);
     if (target) {
+      lastFocusedAlertIdRef.current = focusedAlertId;
       map.setView([target.latitude, target.longitude], 13, { animate: true });
     }
-  }, [alerts, selectedAlertId, focusedAlertId]);
+  }, [alerts, focusedAlertId]);
 
   const closeAlertAndFitCorridor = () => {
     setSelectedAlertId(null);
