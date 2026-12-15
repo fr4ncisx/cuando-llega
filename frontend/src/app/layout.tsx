@@ -42,8 +42,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <div
           className={
             isDevelopersSurface
-              ? "min-h-dvh w-full bg-[var(--cl-bg)] text-[var(--cl-text)]"
-              : "mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-x-clip overflow-y-clip border-x border-[color:var(--cl-border)]/40 bg-[var(--cl-bg)]"
+              ? "cl-ambient-shell min-h-dvh w-full text-[var(--cl-text)]"
+              : "cl-ambient-shell mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-x-clip overflow-y-clip border-x border-[color:var(--cl-accent)]/25"
           }
         >
           <MotionProvider>{children}</MotionProvider>

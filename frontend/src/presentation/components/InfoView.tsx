@@ -101,7 +101,7 @@ export function InfoView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4 pr-0.5 pt-1">
-      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--cl-border)]/35 pb-3.5">
+      <div className="cl-header-band flex shrink-0 items-start justify-between gap-3 rounded-2xl border border-[var(--cl-accent)]/25 px-4 py-3.5">
         <div className="flex flex-col gap-1">
           <h2 className="font-display text-base font-bold tracking-tight text-[var(--cl-text)]">
             Acerca de la aplicación
@@ -110,7 +110,7 @@ export function InfoView({
             Privacidad, soporte y herramientas para desarrolladores.
           </p>
         </div>
-        <span className="shrink-0 rounded-md border border-[var(--cl-border)]/45 bg-[var(--cl-surface)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--cl-muted)]">
+        <span className="shrink-0 rounded-md border border-[var(--cl-accent)]/40 bg-[var(--cl-accent)]/12 px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--cl-accent)]">
           {APP_VERSION}
         </span>
       </div>
@@ -177,7 +177,7 @@ export function InfoView({
 
         <Link
           href="/report"
-          className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[var(--cl-border)]/45 bg-[var(--cl-surface)] px-4 py-3.5 text-left transition-colors hover:border-[var(--cl-accent)]"
+          className="cl-hero-surface flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[var(--cl-accent)]/35 px-4 py-3.5 text-left transition-colors hover:border-[var(--cl-accent)]"
         >
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-semibold text-[var(--cl-text)]">Reportar una falla</span>
@@ -199,7 +199,7 @@ export function InfoView({
 
         <a
           href={`${developersHref}/?from=%2Finfo`}
-          className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[var(--cl-border)]/45 bg-[var(--cl-surface)] px-4 py-3.5 text-left transition-colors hover:border-[var(--cl-accent)]"
+          className="cl-hero-surface flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[var(--cl-accent)]/35 px-4 py-3.5 text-left transition-colors hover:border-[var(--cl-accent)]"
         >
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-semibold text-[var(--cl-text)]">Portal API para desarrolladores</span>

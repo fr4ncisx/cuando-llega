@@ -82,7 +82,7 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
 
   return (
     <main className="flex flex-1 flex-col justify-center gap-6">
-      <div className="flex items-center justify-between border-b border-[var(--cl-border)]/40 pb-4">
+      <div className="cl-header-band flex items-center justify-between rounded-2xl border border-[var(--cl-accent)]/25 px-4 py-3.5">
         <div className="flex flex-col gap-0.5">
           <h1 className="font-display text-2xl font-bold uppercase">Acceso Admin</h1>
           <p className="text-xs text-[var(--cl-muted)]">Métricas de demanda</p>

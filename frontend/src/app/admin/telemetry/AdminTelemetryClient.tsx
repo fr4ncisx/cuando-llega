@@ -172,7 +172,7 @@ export function AdminTelemetryClient({
 
   return (
     <main className="flex flex-1 flex-col gap-5">
-      <header className="flex items-center justify-between gap-3 border-b border-[var(--cl-border)]/40 pb-3.5">
+      <header className="cl-header-band flex items-center justify-between gap-3 rounded-2xl border border-[var(--cl-accent)]/25 px-4 py-3.5">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl font-bold uppercase">Picos de Demanda</h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--cl-muted)]">
@@ -223,15 +223,15 @@ export function AdminTelemetryClient({
       </div>
 
       <section className="grid grid-cols-2 gap-3">
-        <div className="rounded-xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-4">
+        <div className="cl-hero-surface rounded-xl border border-[var(--cl-accent)]/35 p-4">
           <p className="text-xs text-[var(--cl-muted)]">Eventos totales</p>
           <p className="font-display text-3xl font-bold text-[var(--cl-accent)]">
             {loading ? "..." : peaks.totalEvents}
           </p>
         </div>
-        <div className="rounded-xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-4">
+        <div className="cl-hero-surface rounded-xl border border-[var(--cl-accent)]/35 p-4">
           <p className="text-xs text-[var(--cl-muted)]">Hora pico</p>
-          <p className="font-display text-3xl font-bold">
+          <p className="font-display text-3xl font-bold text-[var(--cl-fallback)]">
             {String(peakHour.hour).padStart(2, "0")}:00
           </p>
         </div>

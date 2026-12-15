@@ -505,7 +505,7 @@ export function ArrivalsBoard({
   return (
     <div className="flex flex-1 flex-col justify-between gap-2.5 overflow-hidden px-4 pb-2 pt-3">
       <header className="flex shrink-0 flex-col gap-3">
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--cl-border)]/40 pb-3">
+        <div className="cl-header-band flex items-center justify-between gap-2 rounded-2xl border border-[var(--cl-accent)]/25 px-3.5 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <BrandLogo className="h-8 w-8 shrink-0" />
             <h1 className="font-display truncate text-xl font-bold tracking-tight text-[var(--cl-text)]">
@@ -794,7 +794,7 @@ export function ArrivalsBoard({
                   <div className="flex min-h-0 flex-1 flex-col gap-2.5">
                     <article
                       aria-label="Próximo servicio"
-                      className="flex shrink-0 items-center justify-between gap-4 rounded-2xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] px-4 py-3.5 shadow-sm"
+                      className="cl-hero-surface flex shrink-0 items-center justify-between gap-4 rounded-2xl border-2 border-[var(--cl-accent)]/55 px-4 py-3.5 shadow-sm"
                     >
                       <div className="flex min-w-0 flex-col gap-1.5">
                         <div className="flex flex-wrap items-center gap-3">
@@ -815,7 +815,7 @@ export function ArrivalsBoard({
                       </div>
 
                       <div className="shrink-0 text-right" aria-live="polite">
-                        <p className="font-display text-3xl font-bold leading-none tracking-tight text-[var(--cl-text)]">
+                        <p className="font-display text-3xl font-bold leading-none tracking-tight text-[var(--cl-accent)]">
                           {formatMinutesLabel(heroItem.etaMinutes)}
                         </p>
                         <p className="font-tabular mt-1 text-sm font-semibold text-[var(--cl-text)]/80">
@@ -829,7 +829,7 @@ export function ArrivalsBoard({
                         <h3 className="shrink-0 text-xs font-semibold text-[var(--cl-muted)]">Siguientes salidas</h3>
                         <ul
                           aria-label="Siguientes servicios"
-                          className="divide-y divide-[var(--cl-border)]/20 rounded-2xl border border-[var(--cl-border)]/25 bg-[var(--cl-surface)]"
+                          className="divide-y divide-[var(--cl-accent)]/15 rounded-2xl border border-[var(--cl-accent)]/25 bg-[var(--cl-surface)]/95"
                         >
                           {upcomingItems.map((item) => (
                             <li key={item.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
@@ -873,7 +873,7 @@ export function ArrivalsBoard({
 
       <nav
         aria-label="Navegación principal"
-        className="grid shrink-0 grid-cols-4 gap-1 border-t border-[var(--cl-border)]/25 pt-1.5"
+        className="grid shrink-0 grid-cols-4 gap-1 rounded-2xl border border-[var(--cl-accent)]/25 bg-[var(--cl-surface)]/95 p-1"
       >
         {(
           [
@@ -917,7 +917,7 @@ export function ArrivalsBoard({
                 <m.span
                   layoutId="nav-active-pill"
                   transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                  className="absolute inset-0 rounded-xl bg-[var(--cl-surface)]"
+                  className="absolute inset-0 rounded-xl border border-[var(--cl-accent)]/35 bg-[var(--cl-accent)]/12"
                 />
               ) : null}
               <span className="relative z-10 inline-flex">

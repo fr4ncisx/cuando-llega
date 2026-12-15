@@ -48,13 +48,13 @@ export function StatusErrorView({
     <main className="flex flex-1 flex-col items-center justify-center gap-5 px-6 py-8 text-center">
       <div className="flex flex-col items-center gap-3">
         <span
-          className={`inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] ${
+          className={`cl-hero-surface inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--cl-accent)]/40 ${
             isDanger ? "text-[var(--cl-danger)]" : "text-[var(--cl-accent)]"
           }`}
         >
           <StatusIcon status={status} />
         </span>
-        <span className="rounded-md border border-[var(--cl-border)]/50 bg-[var(--cl-surface)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--cl-muted)]">
+        <span className="rounded-md border border-[var(--cl-accent)]/35 bg-[var(--cl-accent)]/12 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[var(--cl-accent)]">
           HTTP {status}
         </span>
       </div>

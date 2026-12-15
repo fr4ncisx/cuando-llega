@@ -104,7 +104,7 @@ export function ReportIssueClient() {
 
   return (
     <main className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 pb-6 pt-3">
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--cl-border)]/40 pb-3">
+      <header className="cl-header-band flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-[var(--cl-accent)]/25 px-3 py-2.5">
         <button
           type="button"
           onClick={() => {

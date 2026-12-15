@@ -87,7 +87,7 @@ export function CorridorAlertsView({
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.2 }}
-          className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-[var(--cl-border)]/50 bg-[var(--cl-surface)] p-6 text-center"
+          className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-[var(--cl-live)]/45 bg-gradient-to-br from-[var(--cl-live)]/12 via-[var(--cl-surface)] to-[var(--cl-bg)] p-6 text-center"
         >
           <CheckCircle2 aria-hidden="true" className="h-9 w-9 text-[var(--cl-live)]" />
           <h3 className="font-display text-base font-bold text-[var(--cl-text)]">
@@ -110,7 +110,11 @@ export function CorridorAlertsView({
                 initial={{ y: 8 }}
                 animate={{ y: 0 }}
                 transition={{ duration: 0.18, delay: Math.min(idx * 0.04, 0.12) }}
-                className={`flex flex-col gap-3 rounded-2xl border bg-[var(--cl-surface)] p-4 transition-colors ${resolveAlertCardBorderClass(isUnread, isSevere)}`}
+                className={`flex flex-col gap-3 rounded-2xl border bg-gradient-to-br ${
+                  isSevere
+                    ? "from-[var(--cl-danger)]/14 via-[var(--cl-surface)] to-[var(--cl-surface)]"
+                    : "from-[var(--cl-fallback)]/12 via-[var(--cl-surface)] to-[var(--cl-surface)]"
+                } p-4 transition-colors ${resolveAlertCardBorderClass(isUnread, isSevere)}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">

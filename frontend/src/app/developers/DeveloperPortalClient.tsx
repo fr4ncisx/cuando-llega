@@ -522,7 +522,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
 
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-5 lg:px-8 lg:py-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--cl-border)]/50 pb-4">
+      <header className="cl-header-band flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--cl-accent)]/25 px-4 py-3.5">
         <div className="flex min-w-0 items-center gap-3">
           <a
             href={passengerHref}
@@ -911,7 +911,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
         >
           <section aria-label="Resumen de la API" className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
-              <span className="w-fit rounded-lg border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--cl-text)]">
+              <span className="w-fit rounded-lg border border-[var(--cl-accent)]/40 bg-[var(--cl-accent)]/12 px-2.5 py-1 font-mono text-[11px] font-bold text-[var(--cl-accent)]">
                 API REST v1
               </span>
               <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--cl-text)] lg:text-3xl">
@@ -963,7 +963,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             </div>
           </section>
 
-          <section className="flex w-full flex-col gap-4 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-6">
+          <section className="cl-hero-surface flex w-full flex-col gap-4 rounded-2xl border border-[var(--cl-accent)]/35 p-6 shadow-sm">
           <div
             role="tablist"
             aria-label="Acceso desarrolladores"

@@ -361,7 +361,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     }
 
     const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(lightBg).toBe("rgb(255, 255, 255)");
+    expect(lightBg).toBe("rgb(248, 250, 252)");
 
     const lightAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(lightAxe.violations).toEqual([]);
@@ -369,7 +369,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
 
     await page.getByRole("button", { name: "Cambiar a modo oscuro" }).click();
     const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(darkBg).toBe("rgb(9, 9, 11)");
+    expect(darkBg).toBe("rgb(11, 17, 32)");
 
     const darkAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(darkAxe.violations).toEqual([]);

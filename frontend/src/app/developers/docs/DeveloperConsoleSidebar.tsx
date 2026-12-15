@@ -75,7 +75,7 @@ export function DeveloperConsoleSidebar({
                   setQuery("");
                   onSelectEndpoint(ep.slug);
                 }}
-                className={`min-h-[44px] rounded-lg px-2 text-xs font-bold capitalize transition-all duration-200 ease-out ${
+                className={`min-h-[44px] rounded-lg px-2 text-xs font-bold capitalize transition-transform duration-150 active:scale-[0.98] ${
                   selected
                     ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)] shadow-xs"
                     : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
