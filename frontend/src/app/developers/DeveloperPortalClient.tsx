@@ -476,7 +476,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--cl-muted)] transition-colors hover:text-[var(--cl-text)]"
         >
           <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          <span>Volver a horarios</span>
+          <span>Volver</span>
         </button>
       </nav>
 
