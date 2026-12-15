@@ -1,0 +1,168 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { ThemeToggle } from "@/presentation/components/ThemeToggle";
+
+export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
+  const router = useRouter();
+  const [step, setStep] = useState<"credentials" | "otp">("credentials");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleCredentialsSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/admin/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { message?: string } | null;
+        setErrorMsg(body?.message || "Credenciales inválidas.");
+        return;
+      }
+      setPassword("");
+      setStep("otp");
+    } catch {
+      setErrorMsg("No fue posible contactar al servidor de autenticación.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleOtpSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/admin/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ otpCode }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { message?: string } | null;
+        setErrorMsg(body?.message || "Código OTP inválido o expirado.");
+        return;
+      }
+      router.push("/admin/telemetry");
+      router.refresh();
+    } catch {
+      setErrorMsg("Error de red verificando código OTP.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <main className="flex flex-1 flex-col justify-center gap-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-bold uppercase">Acceso Admin</h1>
+          <p className="text-xs text-[var(--cl-muted)]">Métricas de demanda</p>
+        </div>
+        <ThemeToggle />
+      </div>
+
+      {isDevMode ? (
+        <p className="rounded-xl border border-[var(--cl-border)] bg-[var(--cl-surface)] px-3 py-2 text-xs text-[var(--cl-muted)]">
+          Entorno de desarrollo: verificación OTP simulada activa.
+        </p>
+      ) : null}
+
+      {errorMsg ? (
+        <p role="alert" className="rounded-xl border border-[var(--cl-danger)] bg-[var(--cl-surface)] px-3 py-2 text-xs">
+          {errorMsg}
+        </p>
+      ) : null}
+
+      {step === "credentials" ? (
+        <form onSubmit={handleCredentialsSubmit} className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-5">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="admin-username" className="text-xs font-semibold">
+              Usuario
+            </label>
+            <input
+              id="admin-username"
+              name="username"
+              type="text"
+              autoComplete="username"
+              required
+              minLength={3}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="min-h-[44px] rounded-lg border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 text-base text-[var(--cl-text)]"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="admin-password" className="text-xs font-semibold">
+              Contraseña
+            </label>
+            <input
+              id="admin-password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="min-h-[44px] rounded-lg border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 text-base text-[var(--cl-text)]"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="mt-2 min-h-[48px] rounded-lg bg-[var(--cl-accent)] px-4 text-sm font-semibold text-[var(--cl-accent-fg)] disabled:opacity-60"
+          >
+            {submitting ? "Verificando..." : "Continuar"}
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={handleOtpSubmit} className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-5">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="otp-input" className="text-xs font-semibold">
+              Código OTP
+            </label>
+            <p id="otp-format-hint" className="text-xs text-[var(--cl-muted)]">
+              {isDevMode
+                ? "Ingresá el PIN de 6 dígitos configurado en desarrollo."
+                : "Ingresá el código de 6 dígitos de tu aplicación autenticadora."}
+            </p>
+            <input
+              id="otp-input"
+              name="otp"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="\d{6}"
+              maxLength={6}
+              aria-describedby="otp-format-hint"
+              required
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              className="min-h-[48px] rounded-lg border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 text-xl tracking-[0.35em] text-[var(--cl-text)]"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="min-h-[48px] rounded-lg bg-[var(--cl-accent)] px-4 text-sm font-semibold text-[var(--cl-accent-fg)] disabled:opacity-60"
+          >
+            {submitting ? "Validando..." : "Verificar código"}
+          </button>
+        </form>
+      )}
+    </main>
+  );
+}

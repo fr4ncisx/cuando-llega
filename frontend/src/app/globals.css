@@ -1,0 +1,236 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+
+  --cl-bg-light: #FFFFFF;
+  --cl-bg-dark: #09090B;
+  --cl-surface-light: #F4F4F5;
+  --cl-surface-dark: #121215;
+  --cl-text-light: #09090B;
+  --cl-text-dark: #FAFAFA;
+  --cl-muted-light: #52525B;
+  --cl-muted-dark: #A1A1AA;
+  --cl-accent-light: #18181B;
+  --cl-accent-dark: #F4F4F5;
+  --cl-accent-fg-light: #FFFFFF;
+  --cl-accent-fg-dark: #09090B;
+  --cl-border-light: #71717A;
+  --cl-border-dark: #65656F;
+  --cl-live-light: #15803D;
+  --cl-live-dark: #22C55E;
+  --cl-fallback-light: #B45309;
+  --cl-fallback-dark: #F59E0B;
+  --cl-danger-light: #B91C1C;
+  --cl-danger-dark: #F87171;
+
+  --cl-bg: var(--cl-bg-light);
+  --cl-surface: var(--cl-surface-light);
+  --cl-text: var(--cl-text-light);
+  --cl-muted: var(--cl-muted-light);
+  --cl-accent: var(--cl-accent-light);
+  --cl-accent-fg: var(--cl-accent-fg-light);
+  --cl-border: var(--cl-border-light);
+  --cl-live: var(--cl-live-light);
+  --cl-fallback: var(--cl-fallback-light);
+  --cl-danger: var(--cl-danger-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    --cl-bg: var(--cl-bg-dark);
+    --cl-surface: var(--cl-surface-dark);
+    --cl-text: var(--cl-text-dark);
+    --cl-muted: var(--cl-muted-dark);
+    --cl-accent: var(--cl-accent-dark);
+    --cl-accent-fg: var(--cl-accent-fg-dark);
+    --cl-border: var(--cl-border-dark);
+    --cl-live: var(--cl-live-dark);
+    --cl-fallback: var(--cl-fallback-dark);
+    --cl-danger: var(--cl-danger-dark);
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+  --cl-bg: var(--cl-bg-dark);
+  --cl-surface: var(--cl-surface-dark);
+  --cl-text: var(--cl-text-dark);
+  --cl-muted: var(--cl-muted-dark);
+  --cl-accent: var(--cl-accent-dark);
+  --cl-accent-fg: var(--cl-accent-fg-dark);
+  --cl-border: var(--cl-border-dark);
+  --cl-live: var(--cl-live-dark);
+  --cl-fallback: var(--cl-fallback-dark);
+  --cl-danger: var(--cl-danger-dark);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --cl-bg: light-dark(var(--cl-bg-light), var(--cl-bg-dark));
+    --cl-surface: light-dark(var(--cl-surface-light), var(--cl-surface-dark));
+    --cl-text: light-dark(var(--cl-text-light), var(--cl-text-dark));
+    --cl-muted: light-dark(var(--cl-muted-light), var(--cl-muted-dark));
+    --cl-accent: light-dark(var(--cl-accent-light), var(--cl-accent-dark));
+    --cl-accent-fg: light-dark(var(--cl-accent-fg-light), var(--cl-accent-fg-dark));
+    --cl-border: light-dark(var(--cl-border-light), var(--cl-border-dark));
+    --cl-live: light-dark(var(--cl-live-light), var(--cl-live-dark));
+    --cl-fallback: light-dark(var(--cl-fallback-light), var(--cl-fallback-dark));
+    --cl-danger: light-dark(var(--cl-danger-light), var(--cl-danger-dark));
+  }
+}
+
+html,
+body {
+  background-color: var(--cl-bg);
+  color: var(--cl-text);
+  font-family: var(--font-jakarta), var(--font-sans);
+  font-size-adjust: from-font;
+  accent-color: var(--cl-accent);
+  overflow-x: clip;
+}
+
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.font-display {
+  font-family: var(--font-jakarta), var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.font-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes cl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.refresh-spinning {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: cl-spin 0.9s linear infinite;
+  }
+}
+
+dialog.cl-dialog {
+  margin: auto;
+  max-width: min(390px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  width: 100%;
+  overflow-y: auto;
+  border-radius: 1.25rem;
+  border: 1px solid var(--cl-border);
+  background-color: var(--cl-surface);
+  color: var(--cl-text);
+  padding: 0;
+  transition-property: transform, display, overlay;
+  transition-duration: 0.2s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+dialog.cl-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.cl-dialog[open]:where(:not([data-closing])) {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(10px) scale(0.97);
+    }
+  }
+}
+
+dialog.cl-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgb(0 0 0 / 0);
+  backdrop-filter: blur(8px);
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.2s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.cl-dialog[open]:where(:not([data-closing]))::backdrop {
+  background-color: rgb(0 0 0 / 0.62);
+
+  @starting-style {
+    background-color: rgb(0 0 0 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.cl-dialog,
+  dialog.cl-dialog::backdrop {
+    transition-duration: 0s;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--cl-accent);
+  outline-offset: 2px;
+}
+
+.skeleton[aria-busy="true"] {
+  --skeleton-tone: color-mix(in oklab, var(--cl-text) 14%, var(--cl-surface));
+  --skeleton-highlight: color-mix(in oklab, var(--cl-text) 24%, var(--cl-surface));
+}
+
+.skeleton[aria-busy="true"] .sk-block {
+  color: transparent;
+  user-select: none;
+  border-color: transparent;
+  background-color: color-mix(in oklab, var(--cl-text) 10%, var(--cl-surface));
+  border-radius: 0.5rem;
+}
+
+@media (forced-colors: active) {
+  .skeleton[aria-busy="true"] .sk-block {
+    forced-color-adjust: none;
+    background-color: GrayText;
+  }
+}
+
+.cl-leaflet-host .leaflet-container {
+  background: var(--cl-bg);
+  font-family: var(--font-jakarta), var(--font-sans);
+}
+
+.cl-leaflet-host .leaflet-control-zoom.leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 18px;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .cl-leaflet-host .leaflet-tile-pane {
+  filter: invert(92%) hue-rotate(180deg) brightness(94%) contrast(88%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .cl-leaflet-host .leaflet-tile-pane {
+    filter: invert(92%) hue-rotate(180deg) brightness(94%) contrast(88%);
+  }
+}

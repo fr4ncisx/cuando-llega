@@ -1,0 +1,997 @@
+"use client";
+
+import {
+  ArrowLeft,
+  Check,
+  Circle,
+  Copy,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LogOut,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { buildPassengerOrigin } from "@/domain/developers-url";
+import { solvePowChallenge } from "@/domain/pow-challenge";
+import { buildDeveloperSecurityHeaders } from "@/domain/device-fingerprint";
+import { SupportCornerBadge } from "@/presentation/components/SupportCornerBadge";
+import { ThemeToggle } from "@/presentation/components/ThemeToggle";
+import { DeveloperConsoleSidebar } from "./docs/DeveloperConsoleSidebar";
+import { DeveloperDocsSections, PUBLIC_ENDPOINTS } from "./docs/DeveloperDocsSections";
+import { TurnstileWidget } from "./TurnstileWidget";
+
+const TURNSTILE_SITE_ID = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_ID ?? "").trim();
+
+const DOCS_NAV_ITEMS = [
+  { id: "api-key", label: "Mi Cuenta y API Key" },
+  { id: "auth", label: "Autenticación y Headers" },
+  { id: "gps", label: "Ciclo GPS y Precisión" },
+  { id: "abuse", label: "Límites y Abuso" },
+  { id: "best-practices", label: "Buenas Prácticas" },
+] as const;
+
+interface DeveloperAccount {
+  id: string;
+  email: string;
+  displayName: string;
+  organization?: string;
+  intendedUse?: string;
+  acceptedTermsAt?: string;
+  strikeCount?: number;
+  lastStrikeReason?: string;
+  lastStrikeAt?: string | null;
+  cooldownUntil?: string | null;
+  suspendedAt?: string | null;
+  suspensionReason?: string;
+  createdAt: string;
+}
+
+interface DeveloperAPIKeyItem {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  createdAt: string;
+  lastUsedAt?: string | null;
+  revokedAt?: string | null;
+}
+
+interface MePayload {
+  developer: DeveloperAccount;
+  keys: DeveloperAPIKeyItem[];
+  maxActiveKeys: number;
+  rateLimitPerMin: number;
+}
+
+interface ChallengePayload {
+  token: string;
+  salt: string;
+  difficulty: number;
+  expiresAt: string;
+  turnstileRequired?: boolean;
+}
+
+function formatShortDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "--";
+  return new Intl.DateTimeFormat("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(d);
+}
+
+function RequiredMark() {
+  return (
+    <span aria-hidden="true" className="ml-0.5 text-[var(--cl-accent)]">
+      *
+    </span>
+  );
+}
+
+export function DeveloperPortalClient() {
+  const [loading, setLoading] = useState(true);
+  const [authTab, setAuthTab] = useState<"register" | "login">("register");
+  const [developer, setDeveloper] = useState<DeveloperAccount | null>(null);
+  const [keys, setKeys] = useState<DeveloperAPIKeyItem[]>([]);
+  const [maxActiveKeys, setMaxActiveKeys] = useState(1);
+  const [rateLimitPerMin, setRateLimitPerMin] = useState(60);
+
+  const [displayName, setDisplayName] = useState("");
+  const [organization, setOrganization] = useState("");
+  const [email, setEmail] = useState("");
+  const [intendedUse, setIntendedUse] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [websiteTrap, setWebsiteTrap] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [newKeyName, setNewKeyName] = useState("");
+
+  const [challengeStatus, setChallengeStatus] = useState<"idle" | "solving" | "ready" | "error">("idle");
+  const [challengeToken, setChallengeToken] = useState("");
+  const [challengeNonce, setChallengeNonce] = useState("");
+  const [turnstileRequired, setTurnstileRequired] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetTick, setTurnstileResetTick] = useState(0);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [createdPlaintext, setCreatedPlaintext] = useState<string | null>(null);
+  const [copiedSecret, setCopiedSecret] = useState(false);
+  const [activeEndpointSlug, setActiveEndpointSlug] = useState<string>(PUBLIC_ENDPOINTS[0]?.slug ?? "arrivals");
+  const [consoleApiKey, setConsoleApiKey] = useState("");
+  const [originUrl, setOriginUrl] = useState("http://localhost:3000");
+  const [passengerHref, setPassengerHref] = useState("/");
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.origin) {
+      setOriginUrl(window.location.origin);
+      setPassengerHref(buildPassengerOrigin(window.location.origin));
+    }
+    const hash = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "";
+    if (PUBLIC_ENDPOINTS.some((e) => e.slug === hash)) {
+      setActiveEndpointSlug(hash);
+    }
+  }, []);
+
+  const passwordChecks = useMemo(
+    () => [
+      { id: "len", label: "Al menos 12 caracteres", met: password.length >= 12 },
+      {
+        id: "case",
+        label: "Mayúscula y minúscula",
+        met: /[A-ZÁÉÍÓÚÑ]/.test(password) && /[a-záéíóúñ]/.test(password),
+      },
+      { id: "digit", label: "Al menos un número (0–9)", met: /\d/.test(password) },
+      { id: "sym", label: "Un símbolo (! @ # $ %)", met: /[^A-Za-z0-9\s]/.test(password) },
+      {
+        id: "match",
+        label: "Las contraseñas coinciden",
+        met: password.length > 0 && password === confirmPassword,
+      },
+    ],
+    [password, confirmPassword],
+  );
+
+  const allPasswordChecksMet = useMemo(
+    () => passwordChecks.every((c) => c.met),
+    [passwordChecks],
+  );
+
+  const loadChallenge = useCallback(async () => {
+    setChallengeStatus("solving");
+    setChallengeToken("");
+    setChallengeNonce("");
+    try {
+      const res = await fetch("/api/developer/challenge", { cache: "no-store" });
+      if (!res.ok) {
+        setChallengeStatus("error");
+        return;
+      }
+      const data = (await res.json()) as ChallengePayload;
+      setTurnstileRequired(Boolean(data.turnstileRequired));
+      const nonce = await solvePowChallenge(data.salt, data.difficulty);
+      setChallengeToken(data.token);
+      setChallengeNonce(nonce);
+      setChallengeStatus("ready");
+    } catch {
+      setChallengeStatus("error");
+    }
+  }, []);
+
+  const loadSession = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/developer/me", { cache: "no-store" });
+      if (!res.ok) {
+        setDeveloper(null);
+        setKeys([]);
+        return;
+      }
+      const data = (await res.json()) as MePayload;
+      setDeveloper(data.developer);
+      setKeys(Array.isArray(data.keys) ? data.keys : []);
+      if (typeof data.maxActiveKeys === "number") setMaxActiveKeys(data.maxActiveKeys);
+      if (typeof data.rateLimitPerMin === "number") setRateLimitPerMin(data.rateLimitPerMin);
+    } catch {
+      setDeveloper(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSession();
+  }, [loadSession]);
+
+  useEffect(() => {
+    if (!loading && !developer && authTab === "register" && challengeStatus === "idle") {
+      void loadChallenge();
+    }
+  }, [loading, developer, authTab, challengeStatus, loadChallenge]);
+
+  const activeKeyCount = useMemo(
+    () => keys.filter((k) => !k.revokedAt).length,
+    [keys],
+  );
+
+  const handleAuthSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMsg(null);
+
+    if (authTab === "register") {
+      if (!allPasswordChecksMet) {
+        setErrorMsg("Completá todos los requisitos de seguridad de la contraseña antes de continuar.");
+        return;
+      }
+      if (organization.trim().length < 2) {
+        setErrorMsg("Indicá el nombre de tu organización o proyecto (mínimo 2 caracteres).");
+        return;
+      }
+      if (intendedUse.trim().length < 15) {
+        setErrorMsg("Describí el motivo de uso con al menos 15 caracteres.");
+        return;
+      }
+      if (!acceptedTerms) {
+        setErrorMsg("Debés aceptar los términos de uso y el límite de 60 req/min.");
+        return;
+      }
+      if (challengeStatus !== "ready" || !challengeToken || !challengeNonce) {
+        setErrorMsg("Esperá un instante a que finalice la verificación anti-bots e intentá nuevamente.");
+        return;
+      }
+      if ((TURNSTILE_SITE_ID !== "" || turnstileRequired) && !turnstileToken) {
+        setErrorMsg(
+          TURNSTILE_SITE_ID === ""
+            ? "Falta configurar NEXT_PUBLIC_TURNSTILE_SITE_ID para completar Cloudflare Turnstile."
+            : "Completá el captcha de Cloudflare Turnstile antes de registrarte.",
+        );
+        return;
+      }
+    }
+
+    setSubmitting(true);
+    const endpoint = authTab === "register" ? "/api/developer/register" : "/api/developer/auth/login";
+    const body =
+      authTab === "register"
+        ? {
+            email,
+            displayName,
+            organization,
+            intendedUse,
+            acceptedTerms,
+            password,
+            confirmPassword,
+            challengeToken,
+            challengeNonce,
+            turnstileToken,
+            website: websiteTrap,
+          }
+        : { email, password };
+
+    try {
+      const securityHeaders = await buildDeveloperSecurityHeaders();
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...securityHeaders },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+        setErrorMsg(errBody?.error || "No se pudo completar la autenticación.");
+        if (authTab === "register") {
+          void loadChallenge();
+          setTurnstileToken("");
+          setTurnstileResetTick((v) => v + 1);
+        }
+        return;
+      }
+      setPassword("");
+      setConfirmPassword("");
+      setTurnstileToken("");
+      setCreatedPlaintext(null);
+      await loadSession();
+    } catch {
+      setErrorMsg("Error de conexión al intentar autenticar.");
+      if (authTab === "register") {
+        void loadChallenge();
+        setTurnstileToken("");
+        setTurnstileResetTick((v) => v + 1);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCreateKey = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      const securityHeaders = await buildDeveloperSecurityHeaders();
+      const res = await fetch("/api/developer/keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...securityHeaders },
+        body: JSON.stringify({ name: newKeyName }),
+      });
+      const payload = (await res.json().catch(() => null)) as {
+        error?: string;
+        plaintextKey?: string;
+      } | null;
+      if (!res.ok) {
+        setErrorMsg(payload?.error || "No se pudo crear la API Key.");
+        return;
+      }
+      setNewKeyName("");
+      const nextPlain = payload?.plaintextKey ?? null;
+      setCreatedPlaintext(nextPlain);
+      if (nextPlain) {
+        setConsoleApiKey(nextPlain);
+      }
+      setCopiedSecret(false);
+      await loadSession();
+    } catch {
+      setErrorMsg("Error de red al crear la API Key.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRevokeKey = async (id: string) => {
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/developer/keys/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+        setErrorMsg(payload?.error || "No se pudo revocar la API Key.");
+        return;
+      }
+      await loadSession();
+    } catch {
+      setErrorMsg("Error de red al revocar la API Key.");
+    }
+  };
+
+  const handleLogout = async () => {
+    setErrorMsg(null);
+    setCreatedPlaintext(null);
+    setChallengeStatus("idle");
+    await fetch("/api/developer/auth/logout", { method: "POST" }).catch(() => null);
+    setDeveloper(null);
+    setKeys([]);
+  };
+
+  const handleCopy = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedSecret(true);
+      setTimeout(() => setCopiedSecret(false), 2000);
+    } catch {
+      setErrorMsg("No se pudo copiar al portapapeles.");
+    }
+  };
+
+  const registerClipboardGuard = useMemo(() => {
+    if (authTab !== "register") return {};
+    const prevent = (event: { preventDefault: () => void }) => {
+      event.preventDefault();
+    };
+    return {
+      onCopy: prevent,
+      onCut: prevent,
+      onPaste: prevent,
+      onDrop: prevent,
+      onBeforeInput: (event: FormEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const native = event.nativeEvent as InputEvent;
+        if (native.inputType === "insertFromPaste" || native.inputType === "insertFromDrop") {
+          event.preventDefault();
+        }
+      },
+    };
+  }, [authTab]);
+
+  const createKeyBlocked = submitting || Boolean(developer?.suspendedAt) || activeKeyCount >= maxActiveKeys;
+  let createKeyButtonText = "Generar nueva API Key";
+  if (developer?.suspendedAt) {
+    createKeyButtonText = "Cuenta suspendida";
+  } else if (activeKeyCount >= maxActiveKeys) {
+    createKeyButtonText = `Límite de ${maxActiveKeys} ${maxActiveKeys === 1 ? "key activa" : "keys activas"} alcanzado`;
+  } else if (submitting) {
+    createKeyButtonText = "Generando...";
+  }
+
+  return (
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-5 lg:px-8 lg:py-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--cl-border)]/50 pb-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <a
+            href={passengerHref}
+            aria-label="Volver a horarios"
+            title="Volver a horarios"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
+          >
+            <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.1} />
+          </a>
+          <div className="min-w-0">
+            <h1 className="font-display truncate text-xl font-bold tracking-tight text-[var(--cl-text)]">
+              API Pública v1
+            </h1>
+            <p className="text-xs text-[var(--cl-muted)]">Portal para desarrolladores</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <SupportCornerBadge variant="corner" />
+          {developer ? (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-3 text-xs font-semibold text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
+            >
+              <LogOut aria-hidden="true" className="h-4 w-4" />
+              <span>Salir</span>
+            </button>
+          ) : null}
+          <ThemeToggle />
+        </div>
+      </header>
+
+      {errorMsg ? (
+        <p
+          role="alert"
+          className="rounded-xl border border-[var(--cl-danger)] bg-[var(--cl-surface)] px-4 py-3 text-xs font-medium text-[var(--cl-text)]"
+        >
+          {errorMsg}
+        </p>
+      ) : null}
+
+      {loading ? (
+        <section className="mx-auto w-full max-w-lg rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-6 text-xs text-[var(--cl-muted)]">
+          Verificando sesión de desarrollador...
+        </section>
+      ) : developer ? (
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[230px_minmax(0,1fr)_420px]">
+          <nav
+            aria-label="Navegación documentación API"
+            className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-4 lg:sticky lg:top-6"
+          >
+            <div className="flex flex-col gap-1">
+              <p className="px-2 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">Guía</p>
+              {DOCS_NAV_ITEMS.map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  className="flex min-h-[40px] items-center rounded-lg px-2.5 text-xs font-medium text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-1 border-t border-[var(--cl-border)]/40 pt-3">
+              <p className="px-2 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">Endpoints</p>
+              {PUBLIC_ENDPOINTS.map((ep) => {
+                const selected = ep.slug === activeEndpointSlug;
+                return (
+                  <a
+                    key={ep.slug}
+                    href={`#${ep.slug}`}
+                    onClick={() => setActiveEndpointSlug(ep.slug)}
+                    className={`flex min-h-[40px] items-center gap-2 rounded-lg px-2.5 font-mono text-xs ${
+                      selected
+                        ? "bg-[var(--cl-bg)] font-bold text-[var(--cl-accent)]"
+                        : "text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
+                    }`}
+                  >
+                    <span className="text-[10px] font-bold text-[var(--cl-muted)]">GET</span>
+                    <span className="truncate">{ep.slug}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </nav>
+
+          <div className="flex min-w-0 flex-col gap-6">
+            <section
+              id="api-key"
+              className="scroll-mt-6 flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-base font-bold text-[var(--cl-text)]">{developer.displayName}</p>
+                  {developer.organization ? (
+                    <p className="truncate text-xs text-[var(--cl-muted)]">{developer.organization}</p>
+                  ) : null}
+                  <p className="truncate text-xs text-[var(--cl-muted)]">{developer.email}</p>
+                </div>
+                <span className="rounded-full border border-[var(--cl-border)]/60 bg-[var(--cl-bg)] px-3 py-1 text-xs font-medium text-[var(--cl-muted)]">
+                  {activeKeyCount}/{maxActiveKeys} activas
+                </span>
+              </div>
+
+              {developer.suspendedAt ? (
+                <div
+                  role="alert"
+                  className="flex flex-col gap-1.5 rounded-xl border-2 border-[var(--cl-danger)] bg-[var(--cl-bg)] p-4"
+                >
+                  <h2 className="text-xs font-bold uppercase tracking-wide text-[var(--cl-danger)]">
+                    Cuenta suspendida por abuso (Strike 2)
+                  </h2>
+                  <p className="text-xs leading-relaxed text-[var(--cl-text)]">
+                    {developer.suspensionReason ||
+                      "Se detectó reincidencia de abuso automático. Tus API keys fueron revocadas y tu acceso quedó bloqueado."}
+                  </p>
+                </div>
+              ) : developer.strikeCount === 1 ? (
+                <div
+                  role="status"
+                  className="flex flex-col gap-1.5 rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] p-4"
+                >
+                  <h2 className="text-xs font-bold uppercase tracking-wide text-[var(--cl-accent)]">
+                    Advertencia activa (Strike 1 de 2)
+                  </h2>
+                  <p className="text-xs leading-relaxed text-[var(--cl-text)]">
+                    {developer.lastStrikeReason || "Se detectó tráfico anómalo reciente en tu API key."}
+                  </p>
+                  <p className="text-[11px] text-[var(--cl-muted)]">
+                    Una reincidencia suspenderá la cuenta de forma automática y bloqueará tu IP y dispositivo.
+                  </p>
+                </div>
+              ) : null}
+
+              {createdPlaintext ? (
+                <div
+                  aria-live="polite"
+                  className="flex flex-col gap-2.5 rounded-xl border-2 border-[var(--cl-accent)] bg-[var(--cl-bg)] p-4"
+                >
+                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--cl-accent)]">
+                    <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    <span>Guardá tu nueva API Key ahora (no vuelve a mostrarse)</span>
+                  </div>
+                  <code className="break-all rounded-lg border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-2.5 font-mono text-xs text-[var(--cl-text)]">
+                    {createdPlaintext}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopy(createdPlaintext)}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--cl-accent)] px-4 text-xs font-bold text-[var(--cl-accent-fg)]"
+                  >
+                    {copiedSecret ? <Check aria-hidden="true" className="h-4 w-4" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
+                    <span>{copiedSecret ? "Key copiada" : "Copiar API Key"}</span>
+                  </button>
+                </div>
+              ) : null}
+
+              <form onSubmit={handleCreateKey} className="flex flex-col gap-2.5">
+                <label htmlFor="new-api-key-name" className="text-xs font-semibold text-[var(--cl-text)]">
+                  Nombre de aplicación o proyecto
+                  <RequiredMark />
+                </label>
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <input
+                    id="new-api-key-name"
+                    name="keyName"
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={64}
+                    disabled={createKeyBlocked}
+                    placeholder="Ej. Tablero municipal"
+                    value={newKeyName}
+                    onChange={(e) => setNewKeyName(e.target.value)}
+                    className="min-h-[44px] flex-1 rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] disabled:opacity-60"
+                  />
+                  <button
+                    type="submit"
+                    disabled={createKeyBlocked}
+                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--cl-accent)] px-4 text-xs font-bold text-[var(--cl-accent-fg)] disabled:opacity-50"
+                  >
+                    <Plus aria-hidden="true" className="h-4 w-4" />
+                    <span>{createKeyButtonText}</span>
+                  </button>
+                </div>
+              </form>
+
+              {keys.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-[var(--cl-border)]/70 px-3 py-3 text-center text-xs text-[var(--cl-muted)]">
+                  Todavía no generaste ninguna API Key.
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {keys.map((key) => {
+                    const isRevoked = Boolean(key.revokedAt);
+                    return (
+                      <li
+                        key={key.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-bg)] p-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <KeyRound aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[var(--cl-accent)]" />
+                            <span className="truncate text-xs font-bold text-[var(--cl-text)]">{key.name}</span>
+                          </div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[var(--cl-muted)]">
+                            <span>{key.keyPrefix}…</span>
+                            <span>{isRevoked ? "Revocada" : "Activa"}</span>
+                            <span>{formatShortDate(key.createdAt)}</span>
+                          </div>
+                        </div>
+                        {!isRevoked ? (
+                          <button
+                            type="button"
+                            onClick={() => void handleRevokeKey(key.id)}
+                            aria-label={`Revocar ${key.name}`}
+                            className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-2.5 text-xs font-semibold text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
+                          >
+                            <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                            <span>Revocar</span>
+                          </button>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+            <DeveloperDocsSections
+              activeEndpointSlug={activeEndpointSlug}
+              onSelectEndpoint={setActiveEndpointSlug}
+              rateLimitPerMin={rateLimitPerMin}
+            />
+          </div>
+
+          <DeveloperConsoleSidebar
+            activeEndpointSlug={activeEndpointSlug}
+            onSelectEndpoint={setActiveEndpointSlug}
+            apiKey={consoleApiKey}
+            onApiKeyChange={setConsoleApiKey}
+            origin={originUrl}
+          />
+        </div>
+      ) : (
+        <section className="mx-auto flex w-full max-w-lg flex-col gap-3.5 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-5">
+          <div
+            role="tablist"
+            aria-label="Acceso desarrolladores"
+            className="grid grid-cols-2 gap-1.5 rounded-xl bg-[var(--cl-bg)] p-1"
+          >
+            {(
+              [
+                ["register", "Crear cuenta"],
+                ["login", "Ya tengo cuenta"],
+              ] as const
+            ).map(([tab, label]) => {
+              const selected = authTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setAuthTab(tab);
+                  }}
+                  className={`min-h-[44px] rounded-lg px-3 text-xs font-bold ${
+                    selected
+                      ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
+                      : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="text-[11px] text-[var(--cl-muted)]">
+            <span aria-hidden="true" className="font-bold text-[var(--cl-accent)]">
+              *
+            </span>{" "}
+            Campos obligatorios
+          </p>
+
+          <form onSubmit={handleAuthSubmit} className="flex flex-col gap-3">
+            {authTab === "register" ? (
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="dev-website">Sitio web</label>
+                <input
+                  id="dev-website"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={websiteTrap}
+                  onChange={(e) => setWebsiteTrap(e.target.value)}
+                />
+              </div>
+            ) : null}
+
+            <fieldset className="flex flex-col gap-3">
+              {authTab === "register" ? (
+                <legend className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">
+                  Cuenta y acceso
+                </legend>
+              ) : null}
+
+              {authTab === "register" ? (
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="dev-name" className="text-xs font-semibold text-[var(--cl-text)]">
+                    Nombre o equipo
+                    <RequiredMark />
+                  </label>
+                  <input
+                    id="dev-name"
+                    name="displayName"
+                    type="text"
+                    autoComplete="name"
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    placeholder="Ej. Equipo Movilidad Santa Fe"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    {...registerClipboardGuard}
+                    className="min-h-[44px] rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)]"
+                  />
+                </div>
+              ) : null}
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="dev-email" className="text-xs font-semibold text-[var(--cl-text)]">
+                  Email
+                  <RequiredMark />
+                </label>
+                <input
+                  id="dev-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  placeholder="nombre@organismo.gob.ar"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  {...registerClipboardGuard}
+                  className="min-h-[44px] rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)]"
+                />
+                {authTab === "register" ? (
+                  <p className="text-[11px] text-[var(--cl-muted)]">
+                    Solo correos permanentes. No se admiten dominios temporales.
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="dev-password" className="text-xs font-semibold text-[var(--cl-text)]">
+                  Contraseña
+                  <RequiredMark />
+                </label>
+                <div className="relative flex items-center">
+                  <input
+                    id="dev-password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete={authTab === "register" ? "new-password" : "current-password"}
+                    required
+                    minLength={authTab === "register" ? 12 : 1}
+                    maxLength={128}
+                    placeholder={authTab === "register" ? "Mínimo 12 caracteres" : "Ingresá tu contraseña"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    {...registerClipboardGuard}
+                    className="min-h-[44px] w-full rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] pl-3 pr-12 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    className="absolute right-0.5 inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
+                  >
+                    {showPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {authTab === "register" ? (
+                <>
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="dev-confirm-password" className="text-xs font-semibold text-[var(--cl-text)]">
+                      Confirmar contraseña
+                      <RequiredMark />
+                    </label>
+                    <div className="relative flex items-center">
+                      <input
+                        id="dev-confirm-password"
+                        name="confirmPassword"
+                        type={showConfirmPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        required
+                        minLength={12}
+                        maxLength={128}
+                        placeholder="Repetí tu contraseña"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        {...registerClipboardGuard}
+                        className="min-h-[44px] w-full rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] pl-3 pr-12 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((v) => !v)}
+                        aria-label={showConfirmPassword ? "Ocultar confirmación" : "Mostrar confirmación"}
+                        className="absolute right-0.5 inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff aria-hidden="true" className="h-4 w-4" />
+                        ) : (
+                          <Eye aria-hidden="true" className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <ul
+                    aria-label="Requisitos de contraseña"
+                    className="grid grid-cols-1 gap-1.5 rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)] p-3 text-[11px]"
+                  >
+                    {passwordChecks.map((rule) => (
+                      <li
+                        key={rule.id}
+                        className={`flex items-center gap-2 font-medium ${
+                          rule.met ? "text-[var(--cl-live)]" : "text-[var(--cl-muted)]"
+                        }`}
+                      >
+                        {rule.met ? (
+                          <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
+                        ) : (
+                          <Circle aria-hidden="true" className="h-3 w-3 shrink-0" />
+                        )}
+                        <span>{rule.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+            </fieldset>
+
+            {authTab === "register" ? (
+              <>
+                <div className="border-t border-[var(--cl-border)]/50 pt-3.5">
+                  <fieldset className="flex flex-col gap-3">
+                    <legend className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">
+                      Proyecto y uso de la API
+                    </legend>
+
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="dev-organization" className="text-xs font-semibold text-[var(--cl-text)]">
+                        Organización o proyecto
+                        <RequiredMark />
+                      </label>
+                      <input
+                        id="dev-organization"
+                        name="organization"
+                        type="text"
+                        autoComplete="organization"
+                        required
+                        minLength={2}
+                        maxLength={100}
+                        placeholder="Ej. Observatorio Movilidad Santa Fe"
+                        value={organization}
+                        onChange={(e) => setOrganization(e.target.value)}
+                        {...registerClipboardGuard}
+                        className="min-h-[44px] rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)]"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <label htmlFor="dev-intended-use" className="text-xs font-semibold text-[var(--cl-text)]">
+                          Motivo de uso
+                          <RequiredMark />
+                        </label>
+                        <span className="font-mono text-[11px] text-[var(--cl-muted)]">
+                          {intendedUse.trim().length}/240
+                        </span>
+                      </div>
+                      <textarea
+                        id="dev-intended-use"
+                        name="intendedUse"
+                        required
+                        minLength={15}
+                        maxLength={240}
+                        rows={2}
+                        placeholder="Ej. Pantallas con próximos arribos cada 3 minutos en estación"
+                        value={intendedUse}
+                        onChange={(e) => setIntendedUse(e.target.value)}
+                        {...registerClipboardGuard}
+                        className="min-h-[68px] rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 py-2 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)]"
+                      />
+                    </div>
+                  </fieldset>
+                </div>
+
+                <label
+                  htmlFor="dev-accept-terms"
+                  className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--cl-border)]/60 bg-[var(--cl-bg)] px-3 py-2.5 text-xs text-[var(--cl-text)]"
+                >
+                  <input
+                    id="dev-accept-terms"
+                    name="acceptedTerms"
+                    type="checkbox"
+                    required
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--cl-accent)]"
+                  />
+                  <span className="leading-relaxed">
+                    Acepto los límites de uso gratuito ({rateLimitPerMin} req/min, máximo {maxActiveKeys}{" "}
+                    {maxActiveKeys === 1 ? "API key activa" : "API keys activas"}) y no redistribuir tráfico automatizado.
+                    <RequiredMark />
+                  </span>
+                </label>
+
+                <TurnstileWidget
+                  siteKey={TURNSTILE_SITE_ID}
+                  resetCounter={turnstileResetTick}
+                  onTokenChange={setTurnstileToken}
+                />
+
+                <div
+                  aria-live="polite"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[var(--cl-border)]/60 bg-[var(--cl-bg)] px-3 py-2.5 text-xs"
+                >
+                  <div className="flex items-center gap-2 font-medium text-[var(--cl-text)]">
+                    <ShieldCheck
+                      aria-hidden="true"
+                      className={`h-4 w-4 shrink-0 ${
+                        challengeStatus === "ready" ? "text-[var(--cl-live)]" : "text-[var(--cl-muted)]"
+                      }`}
+                    />
+                    <span>
+                      {challengeStatus === "ready"
+                        ? "Protección anti-bots verificada"
+                        : challengeStatus === "error"
+                          ? "No pudimos validar el navegador"
+                          : "Validando protección anti-bots..."}
+                    </span>
+                  </div>
+                  {challengeStatus === "error" ? (
+                    <button
+                      type="button"
+                      onClick={() => void loadChallenge()}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--cl-border)] px-2.5 text-[11px] font-semibold text-[var(--cl-text)]"
+                    >
+                      <RefreshCw aria-hidden="true" className="h-3 w-3" />
+                      <span>Reintentar</span>
+                    </button>
+                  ) : null}
+                </div>
+              </>
+            ) : null}
+
+            <button
+              type="submit"
+              disabled={submitting || (authTab === "register" && challengeStatus !== "ready")}
+              className="mt-1 min-h-[48px] rounded-xl bg-[var(--cl-accent)] px-4 text-sm font-bold text-[var(--cl-accent-fg)] disabled:opacity-60"
+            >
+              {submitting
+                ? "Procesando..."
+                : authTab === "register"
+                  ? "Registrarme y obtener API Key"
+                  : "Ingresar"}
+            </button>
+          </form>
+        </section>
+      )}
+    </main>
+  );
+}

@@ -1,0 +1,166 @@
+services:
+  postgres:
+    image: postgres:19.0-alpine3.25
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+          pids: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  transit:
+    build:
+      context: ./backend/transit
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV}
+      TRANSIT_PORT: "8081"
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable&search_path=transit
+      GPS_STALE_TTL_SECONDS: ${GPS_STALE_TTL_SECONDS}
+      CARRIER_DATA_MODE: ${CARRIER_DATA_MODE}
+      CARRIER_HTTP_TIMEOUT_MS: ${CARRIER_HTTP_TIMEOUT_MS}
+      ETACER_PULL_URL: ${ETACER_PULL_URL}
+      ETACER_API_KEY: ${ETACER_API_KEY}
+      ETACER_WEBHOOK_SECRET: ${ETACER_WEBHOOK_SECRET}
+      FLUVIALES_PULL_URL: ${FLUVIALES_PULL_URL}
+      FLUVIALES_API_KEY: ${FLUVIALES_API_KEY}
+      FLUVIALES_WEBHOOK_SECRET: ${FLUVIALES_WEBHOOK_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/app/transit", "-healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.35"
+          memory: 192M
+          pids: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  telemetry-auth:
+    build:
+      context: ./backend/telemetry-auth
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV}
+      TELEMETRY_AUTH_PORT: "8082"
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable&search_path=telemetry_auth
+      TELEMETRY_RETENTION_DAYS: ${TELEMETRY_RETENTION_DAYS}
+      TELEMETRY_BATCH_SIZE: ${TELEMETRY_BATCH_SIZE}
+      TELEMETRY_FLUSH_INTERVAL_MS: ${TELEMETRY_FLUSH_INTERVAL_MS}
+      TELEMETRY_BUFFER_CAPACITY: ${TELEMETRY_BUFFER_CAPACITY}
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY}
+      JWT_ISSUER: ${JWT_ISSUER}
+      JWT_AUDIENCE: ${JWT_AUDIENCE}
+      OTP_ENCRYPTION_KEY: ${OTP_ENCRYPTION_KEY}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY}
+      DEV_ADMIN_USER: ${DEV_ADMIN_USER}
+      DEV_ADMIN_PASSWORD: ${DEV_ADMIN_PASSWORD}
+      DEV_OTP_PIN: ${DEV_OTP_PIN}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/app/telemetry-auth", "-healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.35"
+          memory: 192M
+          pids: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+        NEXT_PUBLIC_POLL_INTERVAL_MS: ${NEXT_PUBLIC_POLL_INTERVAL_MS}
+        NEXT_PUBLIC_ARRIVALS_CACHE_MAX_AGE_MS: ${NEXT_PUBLIC_ARRIVALS_CACHE_MAX_AGE_MS}
+        NEXT_PUBLIC_TURNSTILE_SITE_ID: ${NEXT_PUBLIC_TURNSTILE_SITE_ID}
+    environment:
+      APP_ENV: ${APP_ENV}
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN}
+      TRANSIT_SERVICE_URL: http://transit:8081
+      TELEMETRY_AUTH_SERVICE_URL: http://telemetry-auth:8082
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+      NEXT_PUBLIC_POLL_INTERVAL_MS: ${NEXT_PUBLIC_POLL_INTERVAL_MS}
+      NEXT_PUBLIC_ARRIVALS_CACHE_MAX_AGE_MS: ${NEXT_PUBLIC_ARRIVALS_CACHE_MAX_AGE_MS}
+      NEXT_PUBLIC_TURNSTILE_SITE_ID: ${NEXT_PUBLIC_TURNSTILE_SITE_ID}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      transit:
+        condition: service_healthy
+      telemetry-auth:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 384M
+          pids: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  pgdata:
