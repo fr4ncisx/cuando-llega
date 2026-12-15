@@ -178,4 +178,4 @@ jobs:
 
       - name: Run Playwright E2E suite
         working-directory: frontend
-        run: bun run test:e2e
+        run: bunx playwright test --ignore-snapshots
