@@ -504,8 +504,8 @@ export function ArrivalsBoard({
 
   return (
     <div className="flex flex-1 flex-col justify-between gap-2.5 overflow-hidden px-4 pb-2 pt-3">
-      <header className="flex shrink-0 flex-col gap-2.5">
-        <div className="flex items-center justify-between gap-2">
+      <header className="flex shrink-0 flex-col gap-3">
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--cl-border)]/40 pb-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <BrandLogo className="h-8 w-8 shrink-0" />
             <h1 className="font-display truncate text-xl font-bold tracking-tight text-[var(--cl-text)]">
