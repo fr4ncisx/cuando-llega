@@ -81,7 +81,10 @@ bun run prod
   - [Ejecución del stack](#ejecución-del-stack)
   - [Comandos de verificación](#comandos-de-verificación)
 - [Integración en producción](#integración-en-producción)
-  - [Feeds reales de operadores](#feeds-reales-de-operadores)
+  - [Envío de telemetría por Webhook HMAC](#envío-de-telemetría-por-webhook-hmac)
+  - [Consulta Pull a una API de flota](#consulta-pull-a-una-api-de-flota)
+  - [Alta de una nueva empresa o ente estatal](#alta-de-una-nueva-empresa-o-ente-estatal)
+  - [Consumo de la API pública](#consumo-de-la-api-pública)
   - [Seguridad y Turnstile](#seguridad-y-turnstile)
 - [Solución de problemas](#solución-de-problemas)
 - [Contribuciones](#contribuciones)
@@ -171,13 +174,59 @@ Configurá estas variables en `.env` tomando como base `.env.example`.
 
 ## Integración en producción
 
-### Feeds reales de operadores
+### Envío de telemetría por Webhook HMAC
 
 > **Advertencia:** `CARRIER_DATA_MODE=simulator` está bloqueado en producción. Configurá `CARRIER_DATA_MODE=live` para feeds reales o `schedule_only` para horarios estáticos.
 
-1. Configurá `CARRIER_DATA_MODE=live` en `.env` y cargá los endpoints pull (`ETACER_PULL_URL`, `ETACER_API_KEY`, `FLUVIALES_PULL_URL`, `FLUVIALES_API_KEY`) si consultás APIs externas.
-2. Configurá `ETACER_WEBHOOK_SECRET` y `FLUVIALES_WEBHOOK_SECRET` cuando los operadores envíen telemetría push directo a `transit`.
-3. Enviá payloads firmados a `POST /v1/ingest/telemetry`, `POST /v1/ingest/telemetry/batch` y avisos operativos a `POST /v1/ingest/alerts`.
+Sistemas de rastreo de flotas u organismos gubernamentales envían pings GPS firmados a `POST /v1/ingest/telemetry`, `POST /v1/ingest/telemetry/batch` y avisos de servicio a `POST /v1/ingest/alerts`. Cada solicitud debe incluir `X-Carrier-Key`, `X-Timestamp` en formato RFC3339 dentro de cinco minutos de tolerancia y `X-Signature-256` calculado como `sha256=` más el HMAC-SHA256 hexadecimal en minúsculas de `<timestamp>.<raw_json_body>` usando el secreto webhook del operador.
+
+```bash
+TS=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+BODY='{"vehicleId":"unit-402","carrier":"etacer","mode":"direct","direction":"santa_fe_to_parana","latitude":-31.6488,"longitude":-60.7082,"etaSeconds":420,"speedKmh":54.5,"platform":"12","observedAt":"'"$TS"'"}'
+SIG=$(printf '%s.%s' "$TS" "$BODY" | openssl dgst -sha256 -hmac "$CARRIER_WEBHOOK_SECRET" -hex | awk '{print $NF}')
+
+curl -X POST http://localhost:8081/v1/ingest/telemetry \
+  -H "Content-Type: application/json" \
+  -H "X-Carrier-Key: $CARRIER_API_KEY" \
+  -H "X-Timestamp: $TS" \
+  -H "X-Signature-256: sha256=$SIG" \
+  -d "$BODY"
+```
+
+### Consulta Pull a una API de flota
+
+Con `CARRIER_DATA_MODE=live` activo y una URL pull configurada, `transit` consulta `GET <PULL_URL>?direction=<direction>` enviando el header `X-API-Key` y espera un arreglo JSON de objetos de vehículo menor a 256 KB sin campos desconocidos.
+
+```json
+[
+  {
+    "vehicleId": "unit-402",
+    "mode": "direct",
+    "direction": "santa_fe_to_parana",
+    "latitude": -31.6488,
+    "longitude": -60.7082,
+    "etaSeconds": 420,
+    "speedKmh": 54.5,
+    "platform": "12",
+    "observedAt": "2026-12-14T22:30:00Z"
+  }
+]
+```
+
+### Alta de una nueva empresa o ente estatal
+
+1. Registrá el slug del nuevo operador en `backend/transit/internal/domain/` para que `ValidateCarrier` lo acepte.
+2. Conectá su URL pull, API key y secreto webhook en `backend/transit/cmd/api/main.go`.
+3. Declarás las nuevas variables de entorno en `.env.example` y `scripts/env-validator.ts`.
+
+### Consumo de la API pública
+
+Aplicaciones externas, clientes móviles y tableros municipales pueden consultar `/api/v1/arrivals`, `/api/v1/alerts` y `/api/v1/corridor` usando una API key `cl_dev_` generada en `/developers`.
+
+```bash
+curl -s "https://tu-dominio.example/api/v1/arrivals?origin=santa_fe&carrier=all&mode=all&limit=6" \
+  -H "X-API-Key: cl_dev_tu_api_key_aqui"
+```
 
 ### Seguridad y Turnstile
 
