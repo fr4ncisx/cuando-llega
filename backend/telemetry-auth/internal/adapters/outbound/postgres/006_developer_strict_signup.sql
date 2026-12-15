@@ -1,0 +1,4 @@
+ALTER TABLE telemetry_auth.developer_accounts
+    ADD COLUMN IF NOT EXISTS organization TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS intended_use TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS accepted_terms_at TIMESTAMPTZ NOT NULL DEFAULT NOW();

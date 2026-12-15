@@ -1,0 +1,19 @@
+{
+  "name": "cuandollega",
+  "version": "V20261214",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "bun run scripts/deploy.ts --profile=development",
+    "prod": "bun run scripts/deploy.ts --profile=production",
+    "down": "bun run scripts/deploy.ts --down",
+    "check": "bun run scripts/check.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "oxlint": "1.97.0",
+    "typescript": "7.0.2"
+  }
+}
