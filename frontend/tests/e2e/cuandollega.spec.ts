@@ -920,6 +920,13 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect(page.getByRole("heading", { name: "Cómo calculamos los tiempos y el GPS" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Cuota gratuita y protección automática" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Recomendaciones de integración" })).toBeVisible();
+    const gpsBtn = page.getByRole("button", { name: "Tiempos y GPS" });
+    await gpsBtn.scrollIntoViewIfNeeded();
+    const scrollBeforeClick = await page.evaluate(() => window.scrollY);
+    await gpsBtn.click();
+    await expect(page.getByRole("heading", { name: "Cómo calculamos los tiempos y el GPS" })).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBeforeClick);
+
     await page.getByRole("tab", { name: "Endpoints" }).click();
     await expect(page.getByText("/api/v1/arrivals").first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Probar solicitud" })).toBeVisible();
@@ -1006,6 +1013,13 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect(page.getByRole("tab", { name: "Iniciar sesión" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Probar solicitud" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Ingresá o creá tu cuenta/ })).toBeVisible();
+
+    const gpsBtn = page.getByRole("button", { name: "Tiempos y GPS" });
+    await gpsBtn.scrollIntoViewIfNeeded();
+    const scrollBeforeClick = await page.evaluate(() => window.scrollY);
+    await gpsBtn.click();
+    await expect(page.getByRole("heading", { name: "Cómo calculamos los tiempos y el GPS" })).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBeforeClick);
 
     await page.getByRole("tab", { name: "Endpoints" }).click();
     await expect(page.getByRole("columnheader", { name: "Parámetro" })).toBeVisible();

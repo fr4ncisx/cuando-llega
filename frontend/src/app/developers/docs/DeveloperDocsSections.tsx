@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import spec from "./openapi.public.json";
 
 export type DocsTab = "quickstart" | "endpoints" | "rules";
+export type RulesSubSection = "all" | "gps" | "abuse" | "best-practices";
 import {
   exampleValue,
   flattenSchema,
@@ -336,6 +337,8 @@ export function DeveloperDocsSections({
   rateLimitPerMin,
   activeTab: controlledTab,
   onTabChange,
+  activeRuleSection = "all",
+  onRuleSectionChange,
   showConsoleAction = false,
 }: Readonly<{
   activeEndpointSlug: string;
@@ -343,6 +346,8 @@ export function DeveloperDocsSections({
   rateLimitPerMin: number;
   activeTab?: DocsTab;
   onTabChange?: (tab: DocsTab) => void;
+  activeRuleSection?: RulesSubSection;
+  onRuleSectionChange?: (section: RulesSubSection) => void;
   showConsoleAction?: boolean;
 }>) {
   const [internalTab, setInternalTab] = useState<DocsTab>("quickstart");
@@ -475,61 +480,96 @@ export function DeveloperDocsSections({
 
       {currentTab === "rules" ? (
         <m.div
-          key="tab-rules"
+          key={`tab-rules-${activeRuleSection}`}
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           className="flex flex-col gap-4"
         >
-          <section id="gps" aria-labelledby="gps-guide-heading" className={`${CARD} scroll-mt-6 flex flex-col gap-3`}>
-            <h2 id="gps-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
-              Cómo calculamos los tiempos y el GPS
-            </h2>
-            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-              {GPS_LIFECYCLE_ITEMS.map((item) => (
-                <div key={item.title} className={INNER_CARD}>
-                  <code className="font-mono text-xs font-bold text-[var(--cl-text)]">{item.title}</code>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[var(--cl-muted)]">{item.detail}</p>
-                </div>
-              ))}
+          {onRuleSectionChange ? (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-1.5">
+              {(
+                [
+                  ["all", "Todo"],
+                  ["gps", "Tiempos y GPS"],
+                  ["abuse", "Cuotas y límites"],
+                  ["best-practices", "Recomendaciones"],
+                ] as const
+              ).map(([secId, label]) => {
+                const selected = activeRuleSection === secId;
+                return (
+                  <button
+                    key={secId}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => onRuleSectionChange(secId)}
+                    className={`min-h-[36px] rounded-xl px-3 text-xs font-semibold transition-colors ${
+                      selected
+                        ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
+                        : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
-          </section>
+          ) : null}
 
-          <section id="abuse" aria-labelledby="abuse-guide-heading" className={`${CARD} scroll-mt-6 flex flex-col gap-3`}>
-            <h2 id="abuse-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
-              Cuota gratuita y protección automática
-            </h2>
-            <p className="text-xs leading-relaxed text-[var(--cl-muted)]">
-              El límite gratuito es de {rateLimitPerMin} solicitudes por minuto. Si detectamos abuso sostenido, aplicamos primero una pausa de 5 minutos con código HTTP 429 y, ante reincidencia, suspendemos la clave con HTTP 403.
-            </p>
-            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
-              {ABUSE_SIGNALS.map((item) => (
-                <li key={item.signal} className={INNER_CARD}>
-                  <code className="font-mono text-xs font-bold text-[var(--cl-text)]">{item.signal}</code>
-                  <p className="mt-1 text-[11px] text-[var(--cl-text)]">{item.rule}</p>
-                  <p className="mt-0.5 text-[11px] text-[var(--cl-muted)]">{item.effect}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {activeRuleSection === "all" || activeRuleSection === "gps" ? (
+            <section aria-labelledby="gps-guide-heading" className={`${CARD} flex flex-col gap-3`}>
+              <h2 id="gps-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
+                Cómo calculamos los tiempos y el GPS
+              </h2>
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                {GPS_LIFECYCLE_ITEMS.map((item) => (
+                  <div key={item.title} className={INNER_CARD}>
+                    <code className="font-mono text-xs font-bold text-[var(--cl-text)]">{item.title}</code>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[var(--cl-muted)]">{item.detail}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
-          <section
-            id="best-practices"
-            aria-labelledby="best-practices-heading"
-            className={`${CARD} scroll-mt-6 flex flex-col gap-3`}
-          >
-            <h2 id="best-practices-heading" className="text-base font-bold text-[var(--cl-text)]">
-              Recomendaciones de integración
-            </h2>
-            <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
-              {BEST_PRACTICES.map((item) => (
-                <li key={item.title} className={INNER_CARD}>
-                  <p className="text-xs font-bold text-[var(--cl-text)]">{item.title}</p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--cl-muted)]">{item.detail}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {activeRuleSection === "all" || activeRuleSection === "abuse" ? (
+            <section aria-labelledby="abuse-guide-heading" className={`${CARD} flex flex-col gap-3`}>
+              <h2 id="abuse-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
+                Cuota gratuita y protección automática
+              </h2>
+              <p className="text-xs leading-relaxed text-[var(--cl-muted)]">
+                El límite gratuito es de {rateLimitPerMin} solicitudes por minuto. Si detectamos abuso sostenido, aplicamos primero una pausa de 5 minutos con código HTTP 429 y, ante reincidencia, suspendemos la clave con HTTP 403.
+              </p>
+              <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                {ABUSE_SIGNALS.map((item) => (
+                  <li key={item.signal} className={INNER_CARD}>
+                    <code className="font-mono text-xs font-bold text-[var(--cl-text)]">{item.signal}</code>
+                    <p className="mt-1 text-[11px] text-[var(--cl-text)]">{item.rule}</p>
+                    <p className="mt-0.5 text-[11px] text-[var(--cl-muted)]">{item.effect}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {activeRuleSection === "all" || activeRuleSection === "best-practices" ? (
+            <section
+              aria-labelledby="best-practices-heading"
+              className={`${CARD} flex flex-col gap-3`}
+            >
+              <h2 id="best-practices-heading" className="text-base font-bold text-[var(--cl-text)]">
+                Recomendaciones de integración
+              </h2>
+              <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                {BEST_PRACTICES.map((item) => (
+                  <li key={item.title} className={INNER_CARD}>
+                    <p className="text-xs font-bold text-[var(--cl-text)]">{item.title}</p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--cl-muted)]">{item.detail}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </m.div>
       ) : null}
     </div>

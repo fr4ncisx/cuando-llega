@@ -34,7 +34,12 @@ import { ThemeToggle } from "@/presentation/components/ThemeToggle";
 import { FieldError, RequiredMark } from "@/presentation/components/developers/DeveloperFormPrimitives";
 import { DeveloperKeysSection } from "@/presentation/components/developers/DeveloperKeysSection";
 import { DeveloperConsoleSidebar } from "./docs/DeveloperConsoleSidebar";
-import { DeveloperDocsSections, type DocsTab, PUBLIC_ENDPOINTS } from "./docs/DeveloperDocsSections";
+import {
+  DeveloperDocsSections,
+  type DocsTab,
+  type RulesSubSection,
+  PUBLIC_ENDPOINTS,
+} from "./docs/DeveloperDocsSections";
 import { TurnstileWidget } from "./TurnstileWidget";
 import { useDevelopersReturnUrl } from "./DevelopersShell";
 
@@ -89,6 +94,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
   const [copiedSecret, setCopiedSecret] = useState(false);
   const [activeEndpointSlug, setActiveEndpointSlug] = useState<string>(PUBLIC_ENDPOINTS[0]?.slug ?? "arrivals");
   const [docsTab, setDocsTab] = useState<DocsTab>("quickstart");
+  const [activeRuleSection, setActiveRuleSection] = useState<RulesSubSection>("all");
   const [consoleApiKey, setConsoleApiKey] = useState("");
   const [originUrl, setOriginUrl] = useState("http://localhost:3000");
   const [passengerHref, setPassengerHref] = useState("/");
@@ -426,6 +432,22 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
     createKeyButtonText = "Generando...";
   }
 
+  const handleSelectGuideItem = (itemId: (typeof DOCS_NAV_ITEMS)[number]["id"]) => {
+    if (itemId === "api-key" || itemId === "auth") {
+      setDocsTab("quickstart");
+      setActiveRuleSection("all");
+      return;
+    }
+    setDocsTab("rules");
+    setActiveRuleSection(itemId);
+  };
+
+  const isGuideItemActive = (itemId: (typeof DOCS_NAV_ITEMS)[number]["id"]): boolean => {
+    if (itemId === "auth") return docsTab === "quickstart";
+    if (itemId === "api-key") return false;
+    return docsTab === "rules" && (activeRuleSection === itemId || activeRuleSection === "all");
+  };
+
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-5 lg:px-8 lg:py-6">
       <header className="cl-header-band flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--cl-accent)]/25 px-4 py-3.5">
@@ -512,16 +534,24 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
           >
             <div className="flex flex-col gap-1">
               <p className="px-2 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">Guía</p>
-              {DOCS_NAV_ITEMS.filter((item) => item.id !== "api-key").map((item) => (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  onClick={() => setDocsTab(item.id === "auth" ? "quickstart" : "rules")}
-                  className="flex min-h-[40px] items-center rounded-lg px-2.5 text-xs font-medium text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
-                >
-                  {item.label}
-                </a>
-              ))}
+              {DOCS_NAV_ITEMS.filter((item) => item.id !== "api-key").map((item) => {
+                const selected = isGuideItemActive(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={selected ? "page" : undefined}
+                    onClick={() => handleSelectGuideItem(item.id)}
+                    className={`flex min-h-[40px] w-full items-center rounded-lg px-2.5 text-left text-xs transition-colors ${
+                      selected
+                        ? "bg-[var(--cl-accent)]/12 font-bold text-[var(--cl-accent)]"
+                        : "font-medium text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="flex flex-col gap-1 border-t border-[var(--cl-border)]/40 pt-3">
@@ -529,24 +559,25 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
               {PUBLIC_ENDPOINTS.map((ep) => {
                 const selected = ep.slug === activeEndpointSlug && docsTab === "endpoints";
                 return (
-                  <a
+                  <button
                     key={ep.slug}
-                    href={`#${ep.slug}`}
+                    type="button"
+                    aria-current={selected ? "page" : undefined}
                     onClick={() => {
                       setActiveEndpointSlug(ep.slug);
                       setDocsTab("endpoints");
                     }}
-                    className={`flex min-h-[44px] flex-col justify-center rounded-lg px-2.5 py-1.5 ${
+                    className={`flex min-h-[44px] w-full flex-col justify-center rounded-lg px-2.5 py-1.5 text-left transition-colors ${
                       selected
-                        ? "bg-[var(--cl-bg)] font-bold text-[var(--cl-text)]"
+                        ? "bg-[var(--cl-accent)]/12 font-bold text-[var(--cl-accent)]"
                         : "text-[var(--cl-muted)] hover:bg-[var(--cl-bg)] hover:text-[var(--cl-text)]"
                     }`}
                   >
-                    <span className="text-xs font-semibold text-[var(--cl-text)]">
+                    <span className={`text-xs font-semibold ${selected ? "text-[var(--cl-accent)]" : "text-[var(--cl-text)]"}`}>
                       {ENDPOINT_TITLES[ep.slug] ?? ep.slug}
                     </span>
                     <span className="font-mono text-[10px] text-[var(--cl-muted)]">GET {ep.path}</span>
-                  </a>
+                  </button>
                 );
               })}
             </div>
@@ -561,7 +592,12 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
               }}
               rateLimitPerMin={rateLimitPerMin}
               activeTab={docsTab}
-              onTabChange={setDocsTab}
+              onTabChange={(tab) => {
+                setDocsTab(tab);
+                if (tab === "rules") setActiveRuleSection("all");
+              }}
+              activeRuleSection={activeRuleSection}
+              onRuleSectionChange={setActiveRuleSection}
               showConsoleAction
             />
           </div>
@@ -590,39 +626,48 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
           >
             <div className="flex flex-col gap-1">
               <p className="px-2 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">Guía</p>
-              {DOCS_NAV_ITEMS.map((item) => (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  onClick={() => setDocsTab(item.id === "auth" ? "quickstart" : "rules")}
-                  className="flex min-h-[40px] items-center rounded-lg px-2.5 text-xs font-medium text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
-                >
-                  {item.label}
-                </a>
-              ))}
+              {DOCS_NAV_ITEMS.map((item) => {
+                const selected = isGuideItemActive(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={selected ? "page" : undefined}
+                    onClick={() => handleSelectGuideItem(item.id)}
+                    className={`flex min-h-[40px] w-full items-center rounded-lg px-2.5 text-left text-xs transition-colors ${
+                      selected
+                        ? "bg-[var(--cl-accent)]/12 font-bold text-[var(--cl-accent)]"
+                        : "font-medium text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="flex flex-col gap-1 border-t border-[var(--cl-border)]/40 pt-3">
               <p className="px-2 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">Endpoints</p>
               {PUBLIC_ENDPOINTS.map((ep) => {
-                const selected = ep.slug === activeEndpointSlug;
+                const selected = ep.slug === activeEndpointSlug && docsTab === "endpoints";
                 return (
-                  <a
+                  <button
                     key={ep.slug}
-                    href={`#${ep.slug}`}
+                    type="button"
+                    aria-current={selected ? "page" : undefined}
                     onClick={() => {
                       setActiveEndpointSlug(ep.slug);
                       setDocsTab("endpoints");
                     }}
-                    className={`flex min-h-[40px] items-center gap-2 rounded-lg px-2.5 font-mono text-xs ${
+                    className={`flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2.5 text-left font-mono text-xs transition-colors ${
                       selected
-                        ? "bg-[var(--cl-bg)] font-bold text-[var(--cl-accent)]"
+                        ? "bg-[var(--cl-accent)]/12 font-bold text-[var(--cl-accent)]"
                         : "text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
                     }`}
                   >
                     <span className="text-[10px] font-bold text-[var(--cl-muted)]">GET</span>
                     <span className="truncate">{ep.slug}</span>
-                  </a>
+                  </button>
                 );
               })}
             </div>

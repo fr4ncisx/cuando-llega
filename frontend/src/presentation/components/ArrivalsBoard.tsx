@@ -592,6 +592,7 @@ export function ArrivalsBoard({
                 focusedAlertId={focusedAlertId}
                 carrierFilter={carrierFilter}
                 modeFilter={modeFilter}
+                isUnavailable={Boolean(errorMessage)}
                 onModeChange={(nextMode) => applyFilters(carrierFilter, nextMode)}
                 onOpenCarrierFilter={() => setShowFiltersModal(true)}
                 onClearFilters={() => applyFilters("all", "all")}
@@ -771,9 +772,13 @@ export function ArrivalsBoard({
                     className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-2xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] p-6 text-center"
                   >
                     <CalendarClock aria-hidden="true" className="h-8 w-8 text-[var(--cl-muted)]" />
-                    <h3 className="font-display text-base font-bold">No hay salidas con este filtro</h3>
+                    <h3 className="font-display text-base font-bold">
+                      {activeFilterCount > 0 ? "No hay salidas con este filtro" : "No hay próximas salidas disponibles"}
+                    </h3>
                     <p className="max-w-[260px] text-xs leading-relaxed text-[var(--cl-muted)]">
-                      Probá elegir otra empresa o mostrar todos los recorridos.
+                      {activeFilterCount > 0
+                        ? "Probá elegir otra empresa o mostrar todos los recorridos."
+                        : "No hay salidas programadas ni unidades en camino en este momento."}
                     </p>
                     {activeFilterCount > 0 ? (
                       <m.button

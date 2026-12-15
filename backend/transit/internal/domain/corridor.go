@@ -108,7 +108,7 @@ var segmentCatalog = map[CorridorSegment]SegmentInfo{
 	},
 	SegmentPuenteCU: {
 		ID:            SegmentPuenteCU,
-		Label:         "Puente Colgante y Ciudad Univ.",
+		Label:         "Viaducto Oroño y Ciudad Univ.",
 		BaseDirectKmh: 46,
 		BaseRouteKmh:  30,
 	},

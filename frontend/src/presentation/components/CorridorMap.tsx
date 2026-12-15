@@ -55,6 +55,7 @@ interface CorridorMapProps {
   focusedAlertId: string | null;
   carrierFilter: string;
   modeFilter: ServiceModeFilter;
+  isUnavailable?: boolean;
   onModeChange: (nextMode: ServiceModeFilter) => void;
   onOpenCarrierFilter: () => void;
   onClearFilters: () => void;
@@ -155,6 +156,7 @@ export function CorridorMap({
   focusedAlertId,
   carrierFilter,
   modeFilter,
+  isUnavailable = false,
   onModeChange,
   onOpenCarrierFilter,
   onClearFilters,
@@ -698,6 +700,13 @@ export function CorridorMap({
       );
     }
 
+    let emptyMessage = "No hay unidades circulando en este momento.";
+    if (hasActiveFilter) {
+      emptyMessage = "No hay unidades en ruta con este filtro.";
+    } else if (isUnavailable) {
+      emptyMessage = "Servicio de seguimiento no disponible en este momento.";
+    }
+
     return (
       <m.div
         key="no-bus"
@@ -707,7 +716,7 @@ export function CorridorMap({
         transition={{ duration: 0.15 }}
         className="flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-[var(--cl-border)]/50 bg-[var(--cl-surface)] px-4 py-3 text-xs text-[var(--cl-muted)]"
       >
-        <span>No hay unidades en ruta con este filtro.</span>
+        <span>{emptyMessage}</span>
         {hasActiveFilter ? (
           <button
             type="button"

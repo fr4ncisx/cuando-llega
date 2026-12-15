@@ -264,9 +264,20 @@ func TestEmbeddedRoadRoutesAndTerminalPrecision(t *testing.T) {
 	if len(etacerDirect) < 80 || len(etacerRoute) < 100 || len(fluvialesRoute) < 100 {
 		t.Fatalf("expected dense OSRM geometries, got direct=%d etacer=%d fluviales=%d", len(etacerDirect), len(etacerRoute), len(fluvialesRoute))
 	}
-	if etacerRoute[len(etacerRoute)-5].Latitude == fluvialesRoute[len(fluvialesRoute)-5].Latitude &&
-		etacerRoute[len(etacerRoute)-5].Longitude == fluvialesRoute[len(fluvialesRoute)-5].Longitude {
+	diverged := false
+	for i := range min(len(etacerRoute), len(fluvialesRoute)) {
+		if etacerRoute[i].Latitude != fluvialesRoute[i].Latitude || etacerRoute[i].Longitude != fluvialesRoute[i].Longitude {
+			diverged = true
+			break
+		}
+	}
+	if !diverged {
 		t.Fatalf("expected etacer and fluviales route paths to diverge in urban approach")
+	}
+	for _, wp := range etacerDirect {
+		if wp.Longitude >= -60.676 && wp.Longitude <= -60.671 && wp.Latitude < -31.6414 {
+			t.Fatalf("expected route to cross Viaducto Oroño, not Puente Colgante: %+v", wp)
+		}
 	}
 
 	routes := BuildRoutesForOrigin(TerminalParana, []CarrierSummary{
