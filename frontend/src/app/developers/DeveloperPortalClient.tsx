@@ -949,7 +949,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                     setFieldErrors({});
                     setAuthTab(tab);
                   }}
-                  className={`min-h-[44px] rounded-lg px-3 text-xs font-bold transition-all duration-200 ease-out ${
+                  className={`min-h-[44px] rounded-lg px-3 text-xs font-bold transition-transform duration-150 active:scale-[0.98] ${
                     selected
                       ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)] shadow-xs"
                       : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"

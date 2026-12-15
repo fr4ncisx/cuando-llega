@@ -43,9 +43,9 @@ export function proxy(req: NextRequest) {
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
-  if (pathname === "/developers" || pathname === "/developers/docs") {
+  if (pathname === "/developers" || pathname.startsWith("/developers/")) {
     const devOrigin = buildDevelopersOrigin(rawHost, protocol);
-    const devPath = pathname === "/developers/docs" ? "/docs" : "/";
+    const devPath = pathname.slice("/developers".length) || "/";
     return NextResponse.redirect(`${devOrigin}${devPath}${search}`, 307);
   }
 

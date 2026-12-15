@@ -1,25 +1,44 @@
-import { Compass, Home } from "lucide-react";
-import Link from "next/link";
+import { BookOpen, Home, KeyRound } from "lucide-react";
+import { headers } from "next/headers";
+import { isDevelopersHost } from "@/domain/developers-url";
+import { StatusErrorView } from "@/presentation/components/StatusErrorView";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const headerStore = await headers();
+  const rawHost = headerStore.get("x-forwarded-host") || headerStore.get("host");
+  const isDevelopers =
+    headerStore.get("x-cl-surface") === "developers" || isDevelopersHost(rawHost);
+
+  if (isDevelopers) {
+    return (
+      <StatusErrorView
+        status="404"
+        title="No encontramos esta ruta del portal"
+        description="Verificá la dirección ingresada o consultá la referencia interactiva de la API."
+        primaryAction={{
+          label: "Referencia API",
+          href: "/docs",
+          icon: <BookOpen aria-hidden="true" className="h-4 w-4" />,
+        }}
+        secondaryAction={{
+          label: "Acceso y claves",
+          href: "/",
+          icon: <KeyRound aria-hidden="true" className="h-4 w-4" />,
+        }}
+      />
+    );
+  }
+
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-      <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] text-[var(--cl-accent)]">
-        <Compass aria-hidden="true" className="h-7 w-7" />
-      </span>
-      <div className="flex flex-col gap-1.5">
-        <h1 className="font-display text-2xl font-bold">No encontramos esta página</h1>
-        <p className="max-w-[280px] text-xs leading-relaxed text-[var(--cl-muted)]">
-          La dirección puede estar mal escrita o ya no estar disponible.
-        </p>
-      </div>
-      <Link
-        href="/"
-        className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[var(--cl-accent)] px-5 text-sm font-bold text-[var(--cl-accent-fg)]"
-      >
-        <Home aria-hidden="true" className="h-4 w-4" />
-        <span>Volver a horarios</span>
-      </Link>
-    </main>
+    <StatusErrorView
+      status="404"
+      title="No encontramos esta página"
+      description="La dirección puede estar mal escrita o ya no estar disponible."
+      primaryAction={{
+        label: "Volver a horarios",
+        href: "/",
+        icon: <Home aria-hidden="true" className="h-4 w-4" />,
+      }}
+    />
   );
 }

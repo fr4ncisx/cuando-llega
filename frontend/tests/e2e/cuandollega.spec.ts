@@ -599,8 +599,18 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
   test("error views for 404 and service unavailable render cleanly without scroll", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/ruta-que-no-existe");
+    await expect(page.getByText("HTTP 404")).toBeVisible();
     await expect(page.getByRole("heading", { name: "No encontramos esta página" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Volver a horarios" })).toBeVisible();
+
+    await page.goto("/developers/ruta-inexistente");
+    await expect(page.getByText("HTTP 404")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No encontramos esta ruta del portal" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Referencia API" })).toBeVisible();
+    const devNotFoundAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(devNotFoundAxe.violations).toEqual([]);
 
     await page.addInitScript(() => {
       window.localStorage.setItem("cuandollega:telemetry-consent:v1", "rejected");
@@ -965,6 +975,9 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect(page.getByText("etaMinutes", { exact: true }).first()).toBeVisible();
     await page.getByRole("tab", { name: /Errores \(/ }).click();
     await expect(page.getByText("429", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("500", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("502", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("503", { exact: true }).first()).toBeVisible();
     await page.getByRole("tab", { name: "Python" }).click();
     await expect(page.getByLabel("Ejemplo python")).toContainText("requests.get");
 

@@ -17,9 +17,18 @@ describe("openapi public model", () => {
     expect(listEndpoints(doc).map((e) => e.slug)).toEqual(["arrivals", "alerts", "corridor"]);
   });
 
-  test("every endpoint documents 200, 400, 401, 403 and 429", () => {
+  test("every endpoint documents 200, 4xx and 5xx responses", () => {
     for (const endpoint of listEndpoints(doc)) {
-      expect(Object.keys(endpoint.operation.responses).sort()).toEqual(["200", "400", "401", "403", "429"]);
+      expect(Object.keys(endpoint.operation.responses).sort()).toEqual([
+        "200",
+        "400",
+        "401",
+        "403",
+        "429",
+        "500",
+        "502",
+        "503",
+      ]);
     }
   });
 
