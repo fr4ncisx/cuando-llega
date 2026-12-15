@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { localizeAuthError } from "@/domain/auth-errors";
 import { ThemeToggle } from "@/presentation/components/ThemeToggle";
 
 export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
@@ -25,7 +26,7 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        setErrorMsg(body?.message || "Credenciales inválidas.");
+        setErrorMsg(localizeAuthError(body?.message, "Credenciales inválidas."));
         return;
       }
       setPassword("");
@@ -49,7 +50,7 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        setErrorMsg(body?.message || "Código OTP inválido o expirado.");
+        setErrorMsg(localizeAuthError(body?.message, "Código OTP inválido o expirado."));
         return;
       }
       router.push("/admin/telemetry");

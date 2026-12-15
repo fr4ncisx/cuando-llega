@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertCircle,
   ArrowLeft,
   Check,
   Circle,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { buildPassengerOrigin } from "@/domain/developers-url";
+import { localizeAuthError } from "@/domain/auth-errors";
 import { solvePowChallenge } from "@/domain/pow-challenge";
 import { buildDeveloperSecurityHeaders } from "@/domain/device-fingerprint";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
@@ -288,7 +290,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
       });
       if (!res.ok) {
         const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
-        setErrorMsg(errBody?.error || "No se pudo completar la autenticación.");
+        setErrorMsg(localizeAuthError(errBody?.error, "No se pudo completar la autenticación."));
         if (authTab === "register") {
           void loadChallenge();
           setTurnstileToken("");
@@ -329,7 +331,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
         plaintextKey?: string;
       } | null;
       if (!res.ok) {
-        setErrorMsg(payload?.error || "No se pudo crear la API Key.");
+        setErrorMsg(localizeAuthError(payload?.error, "No se pudo crear la API Key."));
         return;
       }
       setNewKeyName("");
@@ -355,7 +357,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
       });
       if (!res.ok) {
         const payload = (await res.json().catch(() => null)) as { error?: string } | null;
-        setErrorMsg(payload?.error || "No se pudo revocar la API Key.");
+        setErrorMsg(localizeAuthError(payload?.error, "No se pudo revocar la API Key."));
         return;
       }
       await loadSession();
@@ -480,15 +482,6 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
         </button>
       </nav>
 
-      {errorMsg ? (
-        <p
-          role="alert"
-          className="rounded-xl border border-[var(--cl-danger)] bg-[var(--cl-surface)] px-4 py-3 text-xs font-medium text-[var(--cl-text)]"
-        >
-          {errorMsg}
-        </p>
-      ) : null}
-
       {mode === "docs" ? (
         <div className="mx-auto w-full max-w-5xl">
           <DeveloperDocsSections
@@ -553,6 +546,15 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
           </nav>
 
           <div className="flex min-w-0 flex-col gap-6">
+            {errorMsg ? (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-xl border border-[var(--cl-danger)]/60 bg-[var(--cl-danger)]/10 px-4 py-3 text-xs font-medium text-[var(--cl-text)]"
+              >
+                <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cl-danger)]" />
+                <span>{errorMsg}</span>
+              </div>
+            ) : null}
             <section
               id="api-key"
               className="scroll-mt-6 flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-5"
@@ -759,6 +761,16 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             </span>{" "}
             Campos obligatorios
           </p>
+
+          {errorMsg ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl border border-[var(--cl-danger)]/60 bg-[var(--cl-danger)]/10 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-[var(--cl-text)]"
+            >
+              <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cl-danger)]" />
+              <span>{errorMsg}</span>
+            </div>
+          ) : null}
 
           <form onSubmit={handleAuthSubmit} className="flex flex-col gap-3">
             {authTab === "register" ? (
