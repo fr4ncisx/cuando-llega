@@ -140,12 +140,12 @@ export function TurnstileWidget({ siteKey, resetCounter, onTokenChange }: Turnst
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-(--cl-border)/60 bg-(--cl-bg) p-3">
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2 font-medium text-(--cl-text)">
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between gap-2 text-[11px]">
+        <div className="flex items-center gap-1.5 font-medium text-(--cl-text)">
           <ShieldCheck
             aria-hidden="true"
-            className={`h-4 w-4 shrink-0 ${status === "verified" ? "text-(--cl-live)" : "text-(--cl-muted)"}`}
+            className={`h-3.5 w-3.5 shrink-0 ${status === "verified" ? "text-(--cl-live)" : "text-(--cl-muted)"}`}
           />
           <span>{statusLabel}</span>
         </div>

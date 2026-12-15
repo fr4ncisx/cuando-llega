@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Circle,
   Copy,
   Eye,
   EyeOff,
@@ -923,24 +922,33 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
               </p>
             </div>
 
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
-              <li className="rounded-xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] p-4">
-                <p className="text-xs font-bold text-[var(--cl-text)]">Datos en tiempo real</p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--cl-muted)]">
-                  Estimaciones por terminal, posición sobre el corredor y alertas operativas.
-                </p>
+            <ul className="flex flex-col gap-3">
+              <li className="flex items-start gap-2.5">
+                <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cl-live)]" />
+                <div className="flex flex-col gap-0.5">
+                  <p className="text-xs font-bold text-[var(--cl-text)]">Datos en tiempo real</p>
+                  <p className="text-xs text-[var(--cl-muted)]">
+                    Estimaciones por terminal, posición en ruta y alertas operativas.
+                  </p>
+                </div>
               </li>
-              <li className="rounded-xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] p-4">
-                <p className="text-xs font-bold text-[var(--cl-text)]">Cuota gratuita y simple</p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--cl-muted)]">
-                  {rateLimitPerMin} solicitudes por minuto enviando X-API-Key o Bearer token.
-                </p>
+              <li className="flex items-start gap-2.5">
+                <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cl-live)]" />
+                <div className="flex flex-col gap-0.5">
+                  <p className="text-xs font-bold text-[var(--cl-text)]">Cuota gratuita y simple</p>
+                  <p className="text-xs text-[var(--cl-muted)]">
+                    {rateLimitPerMin} solicitudes por minuto con X-API-Key o Bearer token.
+                  </p>
+                </div>
               </li>
-              <li className="rounded-xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] p-4">
-                <p className="text-xs font-bold text-[var(--cl-text)]">Lista para producción</p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--cl-muted)]">
-                  Respuestas JSON tipadas con CORS abierto para tableros, apps y cartelería.
-                </p>
+              <li className="flex items-start gap-2.5">
+                <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cl-live)]" />
+                <div className="flex flex-col gap-0.5">
+                  <p className="text-xs font-bold text-[var(--cl-text)]">Lista para producción</p>
+                  <p className="text-xs text-[var(--cl-muted)]">
+                    Respuestas JSON tipadas con CORS abierto para tableros y apps.
+                  </p>
+                </div>
               </li>
             </ul>
 
@@ -993,28 +1001,25 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
           </div>
 
           <div className="flex flex-col gap-2">
-            <p className="text-[11px] text-[var(--cl-muted)]">
-              <span aria-hidden="true" className="font-bold text-[var(--cl-accent)]">
-                *
-              </span>{" "}
-              Campos obligatorios
-            </p>
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <p className="text-[var(--cl-muted)]">
+                <span aria-hidden="true" className="font-bold text-[var(--cl-accent)]">
+                  *
+                </span>{" "}
+                Campos obligatorios
+              </p>
+              {authTab === "register" ? (
+                <span className="font-semibold text-[var(--cl-text)]">Paso {registerStep} de 2</span>
+              ) : null}
+            </div>
             {authTab === "register" ? (
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-[11px] font-semibold">
-                  <span className="text-[var(--cl-text)]">Paso {registerStep} de 2</span>
-                  <span className="text-[var(--cl-muted)]">
-                    {registerStep === 1 ? "Cuenta y contraseña" : "Proyecto y verificación"}
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5" aria-hidden="true">
-                  <span className="h-1 rounded-full bg-[var(--cl-accent)]" />
-                  <span
-                    className={`h-1 rounded-full transition-colors duration-200 ${
-                      registerStep === 2 ? "bg-[var(--cl-accent)]" : "bg-[var(--cl-border)]/45"
-                    }`}
-                  />
-                </div>
+              <div className="grid grid-cols-2 gap-1.5" aria-hidden="true">
+                <span className="h-1 rounded-full bg-[var(--cl-accent)]" />
+                <span
+                  className={`h-1 rounded-full transition-colors duration-200 ${
+                    registerStep === 2 ? "bg-[var(--cl-accent)]" : "bg-[var(--cl-border)]/45"
+                  }`}
+                />
               </div>
             ) : null}
           </div>
@@ -1223,26 +1228,27 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                 </div>
 
                 {authTab === "register" ? (
-                  <ul
-                    aria-label="Requisitos de contraseña"
-                    className="grid grid-cols-1 gap-x-3 gap-y-1.5 rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)] p-3 text-[11px] sm:grid-cols-2"
-                  >
-                    {passwordChecks.map((rule) => (
-                      <li
-                        key={rule.id}
-                        className={`flex items-center gap-2 font-medium ${
-                          rule.met ? "text-[var(--cl-live)]" : "text-[var(--cl-muted)]"
-                        }`}
-                      >
-                        {rule.met ? (
-                          <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
-                        ) : (
-                          <Circle aria-hidden="true" className="h-3 w-3 shrink-0" />
-                        )}
-                        <span>{rule.label}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="flex flex-col gap-1.5" aria-live="polite">
+                    <div className="grid grid-cols-4 gap-1" aria-hidden="true">
+                      {passwordChecks.slice(0, 4).map((rule) => (
+                        <span
+                          key={rule.id}
+                          className={`h-1 rounded-full transition-colors ${
+                            rule.met ? "bg-[var(--cl-live)]" : "bg-[var(--cl-border)]/45"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <p
+                      className={`text-[11px] ${
+                        passwordChecks.slice(0, 4).every((r) => r.met)
+                          ? "font-medium text-[var(--cl-live)]"
+                          : "text-[var(--cl-muted)]"
+                      }`}
+                    >
+                      Mínimo 12 caracteres con mayúscula, minúscula, número y símbolo.
+                    </p>
+                  </div>
                 ) : null}
               </fieldset>
             ) : (
@@ -1308,8 +1314,8 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="dev-accept-terms"
-                    className={`flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-xl border bg-[var(--cl-bg)] px-3 py-2.5 text-xs text-[var(--cl-text)] ${
-                      fieldErrors.acceptedTerms ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]/60"
+                    className={`flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-xl px-1 py-1.5 text-xs text-[var(--cl-text)] ${
+                      fieldErrors.acceptedTerms ? "text-[var(--cl-danger)]" : ""
                     }`}
                   >
                     <input
@@ -1342,12 +1348,12 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
 
                 <div
                   aria-live="polite"
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[var(--cl-border)]/60 bg-[var(--cl-bg)] px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 px-1 text-[11px]"
                 >
-                  <div className="flex items-center gap-2 font-medium text-[var(--cl-text)]">
+                  <div className="flex items-center gap-1.5 font-medium text-[var(--cl-text)]">
                     <ShieldCheck
                       aria-hidden="true"
-                      className={`h-4 w-4 shrink-0 ${
+                      className={`h-3.5 w-3.5 shrink-0 ${
                         challengeStatus === "ready" ? "text-[var(--cl-live)]" : "text-[var(--cl-muted)]"
                       }`}
                     />
