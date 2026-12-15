@@ -3,6 +3,7 @@
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   Check,
   Circle,
   Copy,
@@ -480,7 +481,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-5 lg:px-8 lg:py-6">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-5 lg:px-8 lg:py-6">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--cl-border)]/50 pb-4">
         <div className="flex min-w-0 items-center gap-3">
           <a
@@ -515,7 +516,6 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
               Documentación
             </a>
           )}
-          <SupportCornerBadge variant="corner" />
           {developer ? (
             <button
               type="button"
@@ -790,7 +790,52 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
           />
         </div>
       ) : (
-        <div className="mx-auto flex w-full max-w-md flex-col gap-5">
+        <div className="mx-auto my-auto grid w-full max-w-5xl grid-cols-1 items-center gap-8 py-4 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12">
+          <section aria-label="Resumen de la API" className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <span className="w-fit rounded-lg border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--cl-text)]">
+                API REST v1
+              </span>
+              <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--cl-text)] lg:text-3xl">
+                Integrá arribos y alertas del corredor en tus sistemas
+              </h2>
+              <p className="max-w-xl text-sm leading-relaxed text-[var(--cl-muted)]">
+                Consultá próximos servicios con telemetría GPS o grilla programada, trazas del corredor y avisos en vivo mediante claves autenticadas.
+              </p>
+            </div>
+
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
+              <li className="rounded-xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] p-4">
+                <p className="text-xs font-bold text-[var(--cl-text)]">Datos en tiempo real</p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--cl-muted)]">
+                  Estimaciones por terminal, posición sobre el corredor y alertas operativas.
+                </p>
+              </li>
+              <li className="rounded-xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] p-4">
+                <p className="text-xs font-bold text-[var(--cl-text)]">Cuota gratuita y simple</p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--cl-muted)]">
+                  {rateLimitPerMin} solicitudes por minuto enviando X-API-Key o Bearer token.
+                </p>
+              </li>
+              <li className="rounded-xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] p-4">
+                <p className="text-xs font-bold text-[var(--cl-text)]">Lista para producción</p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--cl-muted)]">
+                  Respuestas JSON tipadas con CORS abierto para tableros, apps y cartelería.
+                </p>
+              </li>
+            </ul>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <a
+                href="/docs"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-4 text-xs font-bold text-[var(--cl-text)] transition-colors hover:border-[var(--cl-accent)]"
+              >
+                <span>Explorar documentación de la API</span>
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </section>
+
           <section className="flex w-full flex-col gap-4 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-6">
           <div
             role="tablist"
@@ -1180,14 +1225,12 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             </button>
           </form>
         </section>
-          <p className="text-center text-xs text-[var(--cl-muted)]">
-            ¿Querés explorar los endpoints antes de ingresar?{" "}
-            <a href="/docs" className="font-semibold text-[var(--cl-accent)] underline underline-offset-4">
-              Ver documentación de la API
-            </a>
-          </p>
         </div>
       )}
+
+      <footer className="mt-auto flex items-center justify-end border-t border-[var(--cl-border)]/35 pt-4">
+        <SupportCornerBadge variant="corner" />
+      </footer>
     </main>
   );
 }

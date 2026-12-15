@@ -790,7 +790,21 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect(page.getByRole("heading", { name: "API Pública v1" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Volver" })).toBeVisible();
     await expect(page.getByText("Inicio", { exact: true })).toHaveCount(0);
-    await expect(page.getByText(APP_PKG.version, { exact: true })).toBeVisible();
+    await expect(page.locator("header").getByText(APP_PKG.version, { exact: true })).toHaveCount(0);
+    const footerVersion = page.locator("footer").getByText(APP_PKG.version, { exact: true });
+    await expect(footerVersion).toBeVisible();
+    const layoutBoxes = await page.evaluate(() => {
+      const overview = document.querySelector('section[aria-label="Resumen de la API"]')?.getBoundingClientRect();
+      const loginTab = document.querySelector('[role="tablist"][aria-label="Acceso desarrolladores"]')?.getBoundingClientRect();
+      const footer = document.querySelector("footer")?.getBoundingClientRect();
+      return {
+        overviewX: overview?.x ?? 0,
+        authX: loginTab?.x ?? 0,
+        footerBottom: footer?.bottom ?? 0,
+      };
+    });
+    expect(layoutBoxes.overviewX).toBeLessThan(layoutBoxes.authX);
+    expect(layoutBoxes.footerBottom).toBeGreaterThanOrEqual(760);
     await expect(page.getByText("Soporte ante fallas")).toHaveCount(0);
     await expect(page.getByText("Referencia OpenAPI v1")).toHaveCount(0);
     await expect(page.getByText("/api/v1/arrivals")).toHaveCount(0);
