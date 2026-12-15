@@ -18,12 +18,14 @@ export function DeveloperConsoleSidebar({
   apiKey,
   onApiKeyChange,
   origin,
+  showAccountHint = false,
 }: Readonly<{
   activeEndpointSlug: string;
   onSelectEndpoint: (slug: string) => void;
   apiKey: string;
   onApiKeyChange: (key: string) => void;
   origin: string;
+  showAccountHint?: boolean;
 }>) {
   const [lang, setLang] = useState<SnippetLang>("curl");
   const [query, setQuery] = useState("");
@@ -48,12 +50,17 @@ export function DeveloperConsoleSidebar({
 
   return (
     <aside
-      aria-label="Consola interactiva API"
-      className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-4 lg:sticky lg:top-6"
+      aria-label="Probar solicitud API"
+      className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-5 lg:sticky lg:top-6"
     >
       <div className="flex flex-col gap-2">
-        <h2 className="text-sm font-bold text-[var(--cl-text)]">Consola interactiva</h2>
-        <div role="tablist" aria-label="Endpoint en consola" className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--cl-bg)] p-1">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-[var(--cl-text)]">Probar solicitud</h2>
+          <span className="rounded-md bg-[var(--cl-bg)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--cl-muted)]">
+            GET {activeEndpoint.path}
+          </span>
+        </div>
+        <div role="tablist" aria-label="Endpoint para probar" className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--cl-bg)] p-1">
           {PUBLIC_ENDPOINTS.map((ep) => {
             const selected = ep.slug === activeEndpoint.slug;
             return (
@@ -81,7 +88,7 @@ export function DeveloperConsoleSidebar({
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="docs-api-key" className="text-xs font-semibold text-[var(--cl-text)]">
-          Tu API key para probar
+          API Key (solo en memoria)
         </label>
         <input
           id="docs-api-key"
@@ -93,7 +100,17 @@ export function DeveloperConsoleSidebar({
           onChange={(e) => onApiKeyChange(e.target.value.trim())}
           className="min-h-[44px] rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 font-mono text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)]"
         />
-        <p className="text-[11px] text-[var(--cl-muted)]">Solo se guarda en memoria mientras esta sesión esté abierta.</p>
+        <p className="text-[11px] text-[var(--cl-muted)]">
+          No se guarda ni se envía fuera de tus pruebas.
+        </p>
+        {showAccountHint && !apiKey.startsWith("cl_dev_") ? (
+          <p className="text-[11px] text-[var(--cl-muted)]">
+            ¿Todavía no tenés clave?{" "}
+            <a href="/" className="font-semibold text-[var(--cl-text)] underline underline-offset-4">
+              Ingresá o creá tu cuenta
+            </a>
+          </p>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-2">

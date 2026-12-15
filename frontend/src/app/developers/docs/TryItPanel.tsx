@@ -142,10 +142,10 @@ export function TryItPanel({ path, parameters, apiKey, onQueryChange }: TryItPan
         className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[var(--cl-accent)] px-4 text-sm font-bold text-[var(--cl-accent-fg)] disabled:opacity-60"
       >
         <Play aria-hidden="true" className="h-4 w-4" />
-        <span>{running ? "Probando..." : "Probar"}</span>
+        <span>{running ? "Enviando..." : "Enviar prueba"}</span>
       </button>
       <p className="text-[11px] text-[var(--cl-muted)]">
-        Cada prueba consume tu cuota de 60 req/min. Un envío por segundo.
+        Consume 1 solicitud de tu cuota (máximo 1 prueba por segundo).
       </p>
 
       {error ? (

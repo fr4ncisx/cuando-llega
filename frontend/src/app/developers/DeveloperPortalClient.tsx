@@ -32,11 +32,17 @@ const TURNSTILE_SITE_ID = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_ID ?? "").trim
 
 const DOCS_NAV_ITEMS = [
   { id: "api-key", label: "Mi Cuenta y API Key" },
-  { id: "auth", label: "Autenticación y Headers" },
-  { id: "gps", label: "Ciclo GPS y Precisión" },
-  { id: "abuse", label: "Límites y Abuso" },
-  { id: "best-practices", label: "Buenas Prácticas" },
+  { id: "auth", label: "Autenticación" },
+  { id: "gps", label: "Tiempos y GPS" },
+  { id: "abuse", label: "Cuotas y límites" },
+  { id: "best-practices", label: "Recomendaciones" },
 ] as const;
+
+const ENDPOINT_TITLES: Record<string, string> = {
+  arrivals: "Próximos arribos",
+  alerts: "Avisos viales",
+  corridor: "Trazas y empresas",
+};
 
 interface DeveloperAccount {
   id: string;
@@ -501,21 +507,30 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
         </div>
 
         <div className="flex items-center gap-3">
-          {mode === "docs" ? (
-            <a
-              href="/"
-              className="inline-flex h-10 shrink-0 items-center rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-3.5 text-xs font-semibold text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
-            >
-              Acceso API Keys
-            </a>
-          ) : (
+          <nav aria-label="Secciones del portal" className="flex items-center gap-1 rounded-xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)] p-1">
             <a
               href="/docs"
-              className="inline-flex h-10 shrink-0 items-center rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-3.5 text-xs font-semibold text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
+              aria-current={mode === "docs" ? "page" : undefined}
+              className={`inline-flex min-h-[36px] items-center rounded-lg px-3 text-xs font-bold transition-colors ${
+                mode === "docs"
+                  ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
+                  : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
+              }`}
             >
-              Documentación
+              Referencia API
             </a>
-          )}
+            <a
+              href="/"
+              aria-current={mode === "portal" ? "page" : undefined}
+              className={`inline-flex min-h-[36px] items-center rounded-lg px-3 text-xs font-bold transition-colors ${
+                mode === "portal"
+                  ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
+                  : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
+              }`}
+            >
+              Acceso y claves
+            </a>
+          </nav>
           {developer ? (
             <button
               type="button"
@@ -548,16 +563,77 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
       </nav>
 
       {mode === "docs" ? (
-        <div className="mx-auto w-full max-w-5xl">
-          <DeveloperDocsSections
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)_400px]">
+          <nav
+            aria-label="Navegación documentación API"
+            className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-4 lg:sticky lg:top-6"
+          >
+            <div className="flex flex-col gap-1">
+              <p className="px-2 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">Guía</p>
+              {DOCS_NAV_ITEMS.filter((item) => item.id !== "api-key").map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={() => setDocsTab(item.id === "auth" ? "quickstart" : "rules")}
+                  className="flex min-h-[40px] items-center rounded-lg px-2.5 text-xs font-medium text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-1 border-t border-[var(--cl-border)]/40 pt-3">
+              <p className="px-2 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">Endpoints</p>
+              {PUBLIC_ENDPOINTS.map((ep) => {
+                const selected = ep.slug === activeEndpointSlug && docsTab === "endpoints";
+                return (
+                  <a
+                    key={ep.slug}
+                    href={`#${ep.slug}`}
+                    onClick={() => {
+                      setActiveEndpointSlug(ep.slug);
+                      setDocsTab("endpoints");
+                    }}
+                    className={`flex min-h-[44px] flex-col justify-center rounded-lg px-2.5 py-1.5 ${
+                      selected
+                        ? "bg-[var(--cl-bg)] font-bold text-[var(--cl-text)]"
+                        : "text-[var(--cl-muted)] hover:bg-[var(--cl-bg)] hover:text-[var(--cl-text)]"
+                    }`}
+                  >
+                    <span className="text-xs font-semibold text-[var(--cl-text)]">
+                      {ENDPOINT_TITLES[ep.slug] ?? ep.slug}
+                    </span>
+                    <span className="font-mono text-[10px] text-[var(--cl-muted)]">GET {ep.path}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </nav>
+
+          <div className="min-w-0">
+            <DeveloperDocsSections
+              activeEndpointSlug={activeEndpointSlug}
+              onSelectEndpoint={(slug) => {
+                setActiveEndpointSlug(slug);
+                setDocsTab("endpoints");
+              }}
+              rateLimitPerMin={rateLimitPerMin}
+              activeTab={docsTab}
+              onTabChange={setDocsTab}
+              showConsoleAction
+            />
+          </div>
+
+          <DeveloperConsoleSidebar
             activeEndpointSlug={activeEndpointSlug}
             onSelectEndpoint={(slug) => {
               setActiveEndpointSlug(slug);
               setDocsTab("endpoints");
             }}
-            rateLimitPerMin={rateLimitPerMin}
-            activeTab={docsTab}
-            onTabChange={setDocsTab}
+            apiKey={consoleApiKey}
+            onApiKeyChange={setConsoleApiKey}
+            origin={originUrl}
+            showAccountHint
           />
         </div>
       ) : loading ? (

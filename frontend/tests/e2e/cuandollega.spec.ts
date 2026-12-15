@@ -862,14 +862,14 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
       acceptedTerms: true,
     });
     expect(capturedDeviceFingerprintHeader).toMatch(/^[0-9a-f]{64}$/);
-    await expect(page.getByRole("heading", { name: "Autenticación y Headers" })).toBeVisible();
-    await page.getByRole("tab", { name: "Reglas y límites" }).click();
-    await expect(page.getByRole("heading", { name: "Ciclo GPS, Precisión y Fallback" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Límites y Detección Automática de Abuso" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Buenas Prácticas de Integración" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Autenticación con API Key" })).toBeVisible();
+    await page.getByRole("tab", { name: "Tiempos y cuotas" }).click();
+    await expect(page.getByRole("heading", { name: "Cómo calculamos los tiempos y el GPS" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Cuota gratuita y protección automática" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Recomendaciones de integración" })).toBeVisible();
     await page.getByRole("tab", { name: "Endpoints" }).click();
     await expect(page.getByText("/api/v1/arrivals").first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Consola interactiva" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Probar solicitud" })).toBeVisible();
 
     await page.getByLabel(/Nombre de aplicación o proyecto/).fill("Panel Ciudad");
     await page.getByRole("button", { name: "Generar nueva API Key" }).click();
@@ -945,24 +945,20 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.goto("/developers/docs");
     expect(new URL(page.url()).hostname).toBe("developers.localhost");
     expect(new URL(page.url()).pathname).toBe("/docs");
-    await expect(page.getByRole("tab", { name: "Inicio rápido" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Cómo empezar" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Endpoints" })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Reglas y límites" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Tiempos y cuotas" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Iniciar sesión" })).toHaveCount(0);
-    await expect(page.getByLabel("Tu API key para probar")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Probar solicitud" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Ingresá o creá tu cuenta/ })).toBeVisible();
 
     await page.getByRole("tab", { name: "Endpoints" }).click();
     await expect(page.getByRole("columnheader", { name: "Parámetro" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /En consola|Probar en consola/ })).toHaveCount(0);
 
-    await page.getByRole("link", { name: "Acceso API Keys" }).click();
-    signedIn = true;
-    await page.goto("/developers");
-    const keyInput = page.getByLabel("Tu API key para probar");
+    const keyInput = page.getByLabel("API Key (solo en memoria)");
     await expect(keyInput).toBeVisible();
     await keyInput.fill(`cl_dev_${"e".repeat(64)}`);
 
-    await page.getByRole("tab", { name: "Endpoints" }).click();
     await page.getByRole("tab", { name: /Campos \(/ }).click();
     await expect(page.getByText("etaMinutes", { exact: true }).first()).toBeVisible();
     await page.getByRole("tab", { name: /Errores \(/ }).click();
@@ -971,7 +967,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect(page.getByLabel("Ejemplo python")).toContainText("requests.get");
 
     await page.getByLabel("origin").selectOption("parana");
-    await page.getByRole("button", { name: "Probar" }).click();
+    await page.getByRole("button", { name: "Enviar prueba" }).click();
     await expect(page.getByText("HTTP 200")).toBeVisible();
     await expect(page.getByText("x-ratelimit-remaining", { exact: true })).toBeVisible();
     expect(capturedApiKeyHeader).toBe(`cl_dev_${"e".repeat(64)}`);

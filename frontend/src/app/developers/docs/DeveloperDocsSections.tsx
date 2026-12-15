@@ -27,70 +27,70 @@ const AUTH_HEADERS = [
     name: "X-API-Key",
     badge: "Recomendado",
     example: "X-API-Key: cl_dev_9f4b2c...",
-    detail: "Envía tu clave secreta en cada request GET hacia /api/v1/*.",
+    detail: "Enviá tu clave en cada solicitud GET hacia /api/v1/*.",
   },
   {
     name: "Authorization",
-    badge: "Alternativa",
+    badge: "Estándar Bearer",
     example: "Authorization: Bearer cl_dev_9f4b2c...",
-    detail: "Formato estándar Bearer equivalente para clientes HTTP y SDKs.",
+    detail: "Alternativa compatible con librerías HTTP y clientes SDK.",
   },
 ] as const;
 
 const GPS_LIFECYCLE_ITEMS = [
   {
     title: "live_gps",
-    detail: "Coordenadas y velocidad reales reportadas por la unidad dentro de los últimos 90 segundos.",
+    detail: "Posición y velocidad en vivo reportadas por el colectivo en los últimos 90 segundos.",
   },
   {
     title: "schedule_fallback",
-    detail: "Si confidenceSecondsAgo supera 90s o falta señal GPS, el ETA degrada a grilla programada y omite lat/lng.",
+    detail: "Si pasaron más de 90 segundos sin señal GPS, devolvemos el horario programado sin coordenadas.",
   },
   {
     title: "feedMode",
-    detail: "Indica si el corredor opera en modo live, mixed (unidades GPS + programadas) o schedule_only.",
+    detail: "Te indica si el corredor responde en vivo (live), mixto (mixed) o solo por grilla (schedule_only).",
   },
   {
     title: "trafficLevel y demoras",
-    detail: "Evalúa normal, moderate o heavy en corredor e incluye delayMinutes e isDelayed respecto a scheduledTime.",
+    detail: "Informa estado del tránsito (normal, moderate o heavy), delayMinutes e isDelayed.",
   },
 ] as const;
 
 const ABUSE_SIGNALS = [
   {
     signal: "burst_flood",
-    rule: "20 o más solicitudes en 5 segundos con la misma API key.",
-    effect: "Strike 1 (pausa 5 min) y Strike 2 al reincidir.",
+    rule: "20 o más consultas en 5 segundos con la misma clave.",
+    effect: "Pausa automática de 5 minutos (Strike 1); reincidir suspende la cuenta.",
   },
   {
     signal: "multi_origin_sharing",
-    rule: "4 o más IPs o User-Agents distintos en 2 minutos sobre una misma clave.",
-    effect: "Detecta claves compartidas o scraping distribuido.",
+    rule: "4 o más IPs o clientes distintos en 2 minutos usando la misma clave.",
+    effect: "Protege contra claves filtradas o compartidas en frontend público.",
   },
   {
     signal: "rate_limit_repeat_429",
-    rule: "15 rechazos 429 o 2 ventanas consecutivas superando 60 req/min en 10 minutos.",
-    effect: "Escala automáticamente a Strike 1 / Strike 2.",
+    rule: "15 rechazos HTTP 429 o superar 60 req/min en dos ventanas seguidas.",
+    effect: "Escala automáticamente de pausa temporal a suspensión.",
   },
   {
     signal: "brute_force_invalid_keys",
-    rule: "10 intentos con API keys inválidas o revocadas en 5 minutos desde una IP.",
-    effect: "Cooldown 5 min y bloqueo IP 24h + huella persistente al repetir.",
+    rule: "10 intentos seguidos con claves inválidas o revocadas en 5 minutos.",
+    effect: "Pausa de 5 minutos y bloqueo temporal de IP por 24 horas.",
   },
 ] as const;
 
 const BEST_PRACTICES = [
   {
-    title: "Intervalo de consulta sugerido",
-    detail: "Consultá cada 30s a 60s como máximo y recalculá la cuenta regresiva localmente contra estimatedArrivalTime.",
+    title: "Consultá cada 30 a 60 segundos",
+    detail: "Calculá el contador regresivo localmente usando estimatedArrivalTime sin sobrecargar la API.",
   },
   {
-    title: "Manejo de 429 y Retry-After",
-    detail: "Respetá siempre el header Retry-After con backoff exponencial; insistir sin pausa dispara el detector de abuso.",
+    title: "Respetá el header Retry-After",
+    detail: "Si recibís HTTP 429, esperá los segundos indicados antes de reintentar.",
   },
   {
-    title: "Seguridad de credenciales",
-    detail: "Consumí /api/v1/* desde tu backend o servicio privado; nunca incrustes cl_dev_* en código cliente público.",
+    title: "Mantené tu clave en el servidor",
+    detail: "Llamá a /api/v1/* desde tu backend o servicio privado, nunca desde código público del navegador.",
   },
 ] as const;
 
@@ -331,9 +331,9 @@ export function DeveloperDocsSections({
       >
         {(
           [
-            ["quickstart", "Inicio rápido"],
+            ["quickstart", "Cómo empezar"],
             ["endpoints", "Endpoints"],
-            ["rules", "Reglas y límites"],
+            ["rules", "Tiempos y cuotas"],
           ] as const
         ).map(([tabId, label]) => {
           const selected = currentTab === tabId;
@@ -360,15 +360,15 @@ export function DeveloperDocsSections({
         <section id="auth" aria-labelledby="auth-guide-heading" className={`${CARD} scroll-mt-6 flex flex-col gap-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="auth-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
-              Autenticación y Headers
+              Autenticación con API Key
             </h2>
             <span className="rounded-full border border-[var(--cl-border)]/60 bg-[var(--cl-bg)] px-3 py-1 text-xs font-semibold text-[var(--cl-muted)]">
               {rateLimitPerMin} req/min por clave
             </span>
           </div>
           <p className="text-xs leading-relaxed text-[var(--cl-muted)]">
-            Todos los endpoints públicos aceptan solicitudes GET/OPTIONS con CORS abierto (*) sin cookies. Incluí tu API
-            key en cualquiera de los dos headers siguientes:
+            Todos los endpoints son solo lectura (GET), admiten CORS abierto y no usan cookies. Enviá tu clave en uno de
+            estos headers:
           </p>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {AUTH_HEADERS.map((item) => (
@@ -429,7 +429,7 @@ export function DeveloperDocsSections({
         <div className="flex flex-col gap-4">
           <section id="gps" aria-labelledby="gps-guide-heading" className={`${CARD} scroll-mt-6 flex flex-col gap-3`}>
             <h2 id="gps-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
-              Ciclo GPS, Precisión y Fallback
+              Cómo calculamos los tiempos y el GPS
             </h2>
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
               {GPS_LIFECYCLE_ITEMS.map((item) => (
@@ -443,12 +443,10 @@ export function DeveloperDocsSections({
 
           <section id="abuse" aria-labelledby="abuse-guide-heading" className={`${CARD} scroll-mt-6 flex flex-col gap-3`}>
             <h2 id="abuse-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
-              Límites y Detección Automática de Abuso
+              Cuota gratuita y protección automática
             </h2>
             <p className="text-xs leading-relaxed text-[var(--cl-muted)]">
-              El gateway evalúa tráfico en tiempo real con un esquema progresivo de 2 strikes: Strike 1 aplica un cooldown
-              temporal de 5 minutos (HTTP 429) y Strike 2 suspende la cuenta, revoca las claves, bloquea la IP por 24 horas
-              y persiste la huella del dispositivo (HTTP 403).
+              El límite gratuito es de {rateLimitPerMin} solicitudes por minuto. Si detectamos abuso sostenido, aplicamos primero una pausa de 5 minutos (HTTP 429) y, ante reincidencia, suspendemos la clave (HTTP 403).
             </p>
             <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {ABUSE_SIGNALS.map((item) => (
@@ -467,7 +465,7 @@ export function DeveloperDocsSections({
             className={`${CARD} scroll-mt-6 flex flex-col gap-3`}
           >
             <h2 id="best-practices-heading" className="text-base font-bold text-[var(--cl-text)]">
-              Buenas Prácticas de Integración
+              Recomendaciones de integración
             </h2>
             <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
               {BEST_PRACTICES.map((item) => (
