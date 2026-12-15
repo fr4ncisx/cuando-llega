@@ -5,8 +5,12 @@ import * as m from "motion/react-m";
 import { useMemo, useState } from "react";
 import spec from "./openapi.public.json";
 
-export type DocsTab = "quickstart" | "endpoints" | "rules";
-export type RulesSubSection = "all" | "gps" | "abuse" | "best-practices";
+export type DocsSectionId =
+  | "auth"
+  | "gps"
+  | "abuse"
+  | "best-practices"
+  | "endpoint";
 import {
   exampleValue,
   flattenSchema,
@@ -335,74 +339,28 @@ export function DeveloperDocsSections({
   activeEndpointSlug,
   onSelectEndpoint,
   rateLimitPerMin,
-  activeTab: controlledTab,
-  onTabChange,
-  activeRuleSection = "all",
-  onRuleSectionChange,
+  activeSection = "auth",
   showConsoleAction = false,
 }: Readonly<{
   activeEndpointSlug: string;
   onSelectEndpoint: (slug: string) => void;
   rateLimitPerMin: number;
-  activeTab?: DocsTab;
-  onTabChange?: (tab: DocsTab) => void;
-  activeRuleSection?: RulesSubSection;
-  onRuleSectionChange?: (section: RulesSubSection) => void;
+  activeSection?: DocsSectionId;
   showConsoleAction?: boolean;
 }>) {
-  const [internalTab, setInternalTab] = useState<DocsTab>("quickstart");
-  const currentTab = controlledTab ?? internalTab;
-  const setTab = (tab: DocsTab) => {
-    setInternalTab(tab);
-    onTabChange?.(tab);
-  };
-
   const selectedEndpoint =
     PUBLIC_ENDPOINTS.find((ep) => ep.slug === activeEndpointSlug) ?? PUBLIC_ENDPOINTS[0];
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div
-        role="tablist"
-        aria-label="Secciones de documentación API"
-        className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-1.5"
-      >
-        {(
-          [
-            ["quickstart", "Cómo empezar"],
-            ["endpoints", "Endpoints"],
-            ["rules", "Tiempos y cuotas"],
-          ] as const
-        ).map(([tabId, label]) => {
-          const selected = currentTab === tabId;
-          return (
-            <button
-              key={tabId}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => setTab(tabId)}
-              className={`min-h-[40px] rounded-xl px-3 text-xs font-bold transition-all duration-200 ease-out ${
-                selected
-                  ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)] shadow-xs"
-                  : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-
-      {currentTab === "quickstart" ? (
+      {activeSection === "auth" ? (
         <m.section
-          key="tab-quickstart"
+          key="section-auth"
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          id="auth"
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           aria-labelledby="auth-guide-heading"
-          className={`${CARD} scroll-mt-6 flex flex-col gap-4`}
+          className={`${CARD} flex flex-col gap-4`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="auth-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
@@ -439,35 +397,15 @@ export function DeveloperDocsSections({
         </m.section>
       ) : null}
 
-      {currentTab === "endpoints" && selectedEndpoint ? (
+      {activeSection === "endpoint" && selectedEndpoint ? (
         <m.section
-          key="tab-endpoints"
+          key={`section-endpoint-${selectedEndpoint.slug}`}
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          aria-label="Referencia de Endpoints"
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          aria-label="Referencia de Endpoint"
           className="flex flex-col gap-3"
         >
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-2">
-            {PUBLIC_ENDPOINTS.map((ep) => {
-              const selected = ep.slug === selectedEndpoint.slug;
-              return (
-                <button
-                  key={ep.slug}
-                  type="button"
-                  onClick={() => onSelectEndpoint(ep.slug)}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 font-mono text-xs transition-all duration-200 ease-out ${
-                    selected
-                      ? "bg-[var(--cl-accent)] font-bold text-[var(--cl-accent-fg)] shadow-xs"
-                      : "text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
-                  }`}
-                >
-                  <span className="text-[10px] font-bold">GET</span>
-                  <span>{ep.path}</span>
-                </button>
-              );
-            })}
-          </div>
           <EndpointDocCard
             key={selectedEndpoint.slug}
             endpoint={selectedEndpoint}
@@ -478,99 +416,77 @@ export function DeveloperDocsSections({
         </m.section>
       ) : null}
 
-      {currentTab === "rules" ? (
-        <m.div
-          key={`tab-rules-${activeRuleSection}`}
+      {activeSection === "gps" ? (
+        <m.section
+          key="section-gps"
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col gap-4"
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          aria-labelledby="gps-guide-heading"
+          className={`${CARD} flex flex-col gap-3`}
         >
-          {onRuleSectionChange ? (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-1.5">
-              {(
-                [
-                  ["all", "Todo"],
-                  ["gps", "Tiempos y GPS"],
-                  ["abuse", "Cuotas y límites"],
-                  ["best-practices", "Recomendaciones"],
-                ] as const
-              ).map(([secId, label]) => {
-                const selected = activeRuleSection === secId;
-                return (
-                  <button
-                    key={secId}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => onRuleSectionChange(secId)}
-                    className={`min-h-[36px] rounded-xl px-3 text-xs font-semibold transition-colors ${
-                      selected
-                        ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
-                        : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-
-          {activeRuleSection === "all" || activeRuleSection === "gps" ? (
-            <section aria-labelledby="gps-guide-heading" className={`${CARD} flex flex-col gap-3`}>
-              <h2 id="gps-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
-                Cómo calculamos los tiempos y el GPS
-              </h2>
-              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-                {GPS_LIFECYCLE_ITEMS.map((item) => (
-                  <div key={item.title} className={INNER_CARD}>
-                    <code className="font-mono text-xs font-bold text-[var(--cl-text)]">{item.title}</code>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[var(--cl-muted)]">{item.detail}</p>
-                  </div>
-                ))}
+          <h2 id="gps-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
+            Cómo calculamos los tiempos y el GPS
+          </h2>
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            {GPS_LIFECYCLE_ITEMS.map((item) => (
+              <div key={item.title} className={INNER_CARD}>
+                <code className="font-mono text-xs font-bold text-[var(--cl-text)]">{item.title}</code>
+                <p className="mt-1 text-[11px] leading-relaxed text-[var(--cl-muted)]">{item.detail}</p>
               </div>
-            </section>
-          ) : null}
+            ))}
+          </div>
+        </m.section>
+      ) : null}
 
-          {activeRuleSection === "all" || activeRuleSection === "abuse" ? (
-            <section aria-labelledby="abuse-guide-heading" className={`${CARD} flex flex-col gap-3`}>
-              <h2 id="abuse-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
-                Cuota gratuita y protección automática
-              </h2>
-              <p className="text-xs leading-relaxed text-[var(--cl-muted)]">
-                El límite gratuito es de {rateLimitPerMin} solicitudes por minuto. Si detectamos abuso sostenido, aplicamos primero una pausa de 5 minutos con código HTTP 429 y, ante reincidencia, suspendemos la clave con HTTP 403.
-              </p>
-              <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                {ABUSE_SIGNALS.map((item) => (
-                  <li key={item.signal} className={INNER_CARD}>
-                    <code className="font-mono text-xs font-bold text-[var(--cl-text)]">{item.signal}</code>
-                    <p className="mt-1 text-[11px] text-[var(--cl-text)]">{item.rule}</p>
-                    <p className="mt-0.5 text-[11px] text-[var(--cl-muted)]">{item.effect}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
+      {activeSection === "abuse" ? (
+        <m.section
+          key="section-abuse"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          aria-labelledby="abuse-guide-heading"
+          className={`${CARD} flex flex-col gap-3`}
+        >
+          <h2 id="abuse-guide-heading" className="text-base font-bold text-[var(--cl-text)]">
+            Cuota gratuita y protección automática
+          </h2>
+          <p className="text-xs leading-relaxed text-[var(--cl-muted)]">
+            El límite gratuito es de {rateLimitPerMin} solicitudes por minuto. Si detectamos abuso sostenido, aplicamos primero una pausa de 5 minutos con código HTTP 429 y, ante reincidencia, suspendemos la clave con HTTP 403.
+          </p>
+          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {ABUSE_SIGNALS.map((item) => (
+              <li key={item.signal} className={INNER_CARD}>
+                <code className="font-mono text-xs font-bold text-[var(--cl-text)]">{item.signal}</code>
+                <p className="mt-1 text-[11px] text-[var(--cl-text)]">{item.rule}</p>
+                <p className="mt-0.5 text-[11px] text-[var(--cl-muted)]">{item.effect}</p>
+              </li>
+            ))}
+          </ul>
+        </m.section>
+      ) : null}
 
-          {activeRuleSection === "all" || activeRuleSection === "best-practices" ? (
-            <section
-              aria-labelledby="best-practices-heading"
-              className={`${CARD} flex flex-col gap-3`}
-            >
-              <h2 id="best-practices-heading" className="text-base font-bold text-[var(--cl-text)]">
-                Recomendaciones de integración
-              </h2>
-              <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
-                {BEST_PRACTICES.map((item) => (
-                  <li key={item.title} className={INNER_CARD}>
-                    <p className="text-xs font-bold text-[var(--cl-text)]">{item.title}</p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--cl-muted)]">{item.detail}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-        </m.div>
+      {activeSection === "best-practices" ? (
+        <m.section
+          key="section-best-practices"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          aria-labelledby="best-practices-heading"
+          className={`${CARD} flex flex-col gap-3`}
+        >
+          <h2 id="best-practices-heading" className="text-base font-bold text-[var(--cl-text)]">
+            Recomendaciones de integración
+          </h2>
+          <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
+            {BEST_PRACTICES.map((item) => (
+              <li key={item.title} className={INNER_CARD}>
+                <p className="text-xs font-bold text-[var(--cl-text)]">{item.title}</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--cl-muted)]">{item.detail}</p>
+              </li>
+            ))}
+          </ul>
+        </m.section>
       ) : null}
     </div>
   );

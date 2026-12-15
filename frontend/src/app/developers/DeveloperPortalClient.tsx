@@ -36,8 +36,7 @@ import { DeveloperKeysSection } from "@/presentation/components/developers/Devel
 import { DeveloperConsoleSidebar } from "./docs/DeveloperConsoleSidebar";
 import {
   DeveloperDocsSections,
-  type DocsTab,
-  type RulesSubSection,
+  type DocsSectionId,
   PUBLIC_ENDPOINTS,
 } from "./docs/DeveloperDocsSections";
 import { TurnstileWidget } from "./TurnstileWidget";
@@ -93,8 +92,9 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
   const [createdPlaintext, setCreatedPlaintext] = useState<string | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
   const [activeEndpointSlug, setActiveEndpointSlug] = useState<string>(PUBLIC_ENDPOINTS[0]?.slug ?? "arrivals");
-  const [docsTab, setDocsTab] = useState<DocsTab>("quickstart");
-  const [activeRuleSection, setActiveRuleSection] = useState<RulesSubSection>("all");
+  const [activeSection, setActiveSection] = useState<DocsSectionId | "api-key">(
+    mode === "docs" ? "auth" : "api-key",
+  );
   const [consoleApiKey, setConsoleApiKey] = useState("");
   const [originUrl, setOriginUrl] = useState("http://localhost:3000");
   const [passengerHref, setPassengerHref] = useState("/");
@@ -433,20 +433,10 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
   }
 
   const handleSelectGuideItem = (itemId: (typeof DOCS_NAV_ITEMS)[number]["id"]) => {
-    if (itemId === "api-key" || itemId === "auth") {
-      setDocsTab("quickstart");
-      setActiveRuleSection("all");
-      return;
-    }
-    setDocsTab("rules");
-    setActiveRuleSection(itemId);
+    setActiveSection(itemId);
   };
 
-  const isGuideItemActive = (itemId: (typeof DOCS_NAV_ITEMS)[number]["id"]): boolean => {
-    if (itemId === "auth") return docsTab === "quickstart";
-    if (itemId === "api-key") return false;
-    return docsTab === "rules" && (activeRuleSection === itemId || activeRuleSection === "all");
-  };
+  const isGuideItemActive = (itemId: (typeof DOCS_NAV_ITEMS)[number]["id"]): boolean => activeSection === itemId;
 
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-5 lg:px-8 lg:py-6">
@@ -557,7 +547,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             <div className="flex flex-col gap-1 border-t border-[var(--cl-border)]/40 pt-3">
               <p className="px-2 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">Endpoints</p>
               {PUBLIC_ENDPOINTS.map((ep) => {
-                const selected = ep.slug === activeEndpointSlug && docsTab === "endpoints";
+                const selected = ep.slug === activeEndpointSlug && activeSection === "endpoint";
                 return (
                   <button
                     key={ep.slug}
@@ -565,7 +555,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                     aria-current={selected ? "page" : undefined}
                     onClick={() => {
                       setActiveEndpointSlug(ep.slug);
-                      setDocsTab("endpoints");
+                      setActiveSection("endpoint");
                     }}
                     className={`flex min-h-[44px] w-full flex-col justify-center rounded-lg px-2.5 py-1.5 text-left transition-colors ${
                       selected
@@ -588,16 +578,10 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
               activeEndpointSlug={activeEndpointSlug}
               onSelectEndpoint={(slug) => {
                 setActiveEndpointSlug(slug);
-                setDocsTab("endpoints");
+                setActiveSection("endpoint");
               }}
               rateLimitPerMin={rateLimitPerMin}
-              activeTab={docsTab}
-              onTabChange={(tab) => {
-                setDocsTab(tab);
-                if (tab === "rules") setActiveRuleSection("all");
-              }}
-              activeRuleSection={activeRuleSection}
-              onRuleSectionChange={setActiveRuleSection}
+              activeSection={activeSection === "api-key" ? "auth" : activeSection}
               showConsoleAction
             />
           </div>
@@ -606,7 +590,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             activeEndpointSlug={activeEndpointSlug}
             onSelectEndpoint={(slug) => {
               setActiveEndpointSlug(slug);
-              setDocsTab("endpoints");
+              setActiveSection("endpoint");
             }}
             apiKey={consoleApiKey}
             onApiKeyChange={setConsoleApiKey}
@@ -649,7 +633,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             <div className="flex flex-col gap-1 border-t border-[var(--cl-border)]/40 pt-3">
               <p className="px-2 text-[11px] font-bold uppercase tracking-wide text-[var(--cl-muted)]">Endpoints</p>
               {PUBLIC_ENDPOINTS.map((ep) => {
-                const selected = ep.slug === activeEndpointSlug && docsTab === "endpoints";
+                const selected = ep.slug === activeEndpointSlug && activeSection === "endpoint";
                 return (
                   <button
                     key={ep.slug}
@@ -657,7 +641,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                     aria-current={selected ? "page" : undefined}
                     onClick={() => {
                       setActiveEndpointSlug(ep.slug);
-                      setDocsTab("endpoints");
+                      setActiveSection("endpoint");
                     }}
                     className={`flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2.5 text-left font-mono text-xs transition-colors ${
                       selected
@@ -683,42 +667,46 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                 <span>{errorMsg}</span>
               </div>
             ) : null}
-            <DeveloperKeysSection
-              developer={developer}
-              keys={keys}
-              activeKeyCount={activeKeyCount}
-              maxActiveKeys={maxActiveKeys}
-              createdPlaintext={createdPlaintext}
-              copiedSecret={copiedSecret}
-              newKeyName={newKeyName}
-              createKeyBlocked={createKeyBlocked}
-              createKeyButtonText={createKeyButtonText}
-              fieldError={fieldErrors.newKeyName}
-              onCopy={(text) => void handleCopy(text)}
-              onNewKeyNameChange={(value) => {
-                setNewKeyName(value);
-                clearFieldError("newKeyName");
-              }}
-              onCreateKey={handleCreateKey}
-              onRevokeKey={(id) => void handleRevokeKey(id)}
-            />
-
-            <DeveloperDocsSections
-              activeEndpointSlug={activeEndpointSlug}
-              onSelectEndpoint={(slug) => {
-                setActiveEndpointSlug(slug);
-                setDocsTab("endpoints");
-              }}
-              rateLimitPerMin={rateLimitPerMin}
-              activeTab={docsTab}
-              onTabChange={setDocsTab}
-              showConsoleAction
-            />
+            {activeSection === "api-key" ? (
+              <DeveloperKeysSection
+                developer={developer}
+                keys={keys}
+                activeKeyCount={activeKeyCount}
+                maxActiveKeys={maxActiveKeys}
+                createdPlaintext={createdPlaintext}
+                copiedSecret={copiedSecret}
+                newKeyName={newKeyName}
+                createKeyBlocked={createKeyBlocked}
+                createKeyButtonText={createKeyButtonText}
+                fieldError={fieldErrors.newKeyName}
+                onCopy={(text) => void handleCopy(text)}
+                onNewKeyNameChange={(value) => {
+                  setNewKeyName(value);
+                  clearFieldError("newKeyName");
+                }}
+                onCreateKey={handleCreateKey}
+                onRevokeKey={(id) => void handleRevokeKey(id)}
+              />
+            ) : (
+              <DeveloperDocsSections
+                activeEndpointSlug={activeEndpointSlug}
+                onSelectEndpoint={(slug) => {
+                  setActiveEndpointSlug(slug);
+                  setActiveSection("endpoint");
+                }}
+                rateLimitPerMin={rateLimitPerMin}
+                activeSection={activeSection}
+                showConsoleAction
+              />
+            )}
           </div>
 
           <DeveloperConsoleSidebar
             activeEndpointSlug={activeEndpointSlug}
-            onSelectEndpoint={setActiveEndpointSlug}
+            onSelectEndpoint={(slug) => {
+              setActiveEndpointSlug(slug);
+              setActiveSection("endpoint");
+            }}
             apiKey={consoleApiKey}
             onApiKeyChange={setConsoleApiKey}
             origin={originUrl}
