@@ -620,6 +620,7 @@ export function ArrivalsBoard({
                 onOfflineCacheChange={handleOfflineCacheChange}
                 rememberAlertsEnabled={rememberAlertsEnabled}
                 onRememberAlertsChange={handleRememberAlertsChange}
+                initialSection={pathname?.startsWith("/privacy") ? "privacy" : "general"}
               />
             ) : (
               <>

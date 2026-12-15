@@ -559,24 +559,28 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect(page).toHaveURL(/\/info$/);
     await expect(page.getByText("Salidas desde")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Acerca de la aplicación" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Privacidad" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Preferencias" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Soporte" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Desarrolladores" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Para desarrolladores" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.reload();
     await expect(page).toHaveURL(/\/info$/);
     await expect(page.getByText("Salidas desde")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Acerca de la aplicación" })).toBeVisible();
-    await expect(page.getByText("En este dispositivo")).toBeVisible();
-    await expect(page.getByText("Sin nombre ni ubicación")).toBeVisible();
     await expect(page.getByText(/e2e01234/)).toHaveCount(0);
-    await expect(page.getByRole("switch", { name: "Incluir datos técnicos de dispositivo" })).toBeDisabled();
     await expect(page.getByRole("switch", { name: "Guardar últimos horarios sin conexión" })).toHaveAttribute("aria-checked", "true");
     await expect(page.getByRole("switch", { name: "Recordar avisos leídos" })).toHaveAttribute("aria-checked", "true");
     await expect(page.getByText(/sin cuenta|cookies/i)).toHaveCount(0);
     await expect
       .poll(() => page.locator("main > div").evaluate((el) => Number(getComputedStyle(el).opacity)))
       .toBe(1);
+    const generalAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(generalAxe.violations).toEqual([]);
+
+    await page.getByRole("tab", { name: "Privacidad" }).click();
+    await expect(page.getByText("En este dispositivo")).toBeVisible();
+    await expect(page.getByText("Sin nombre ni ubicación")).toBeVisible();
+    await expect(page.getByRole("switch", { name: "Incluir datos técnicos de dispositivo" })).toBeDisabled();
     const privAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(privAxe.violations).toEqual([]);
 
