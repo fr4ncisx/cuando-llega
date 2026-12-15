@@ -151,7 +151,7 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
     expect(screen.queryByText(/En vivo|Por grilla|Actualizado|Salida:|\(GPS\)/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/[→↔●◷—]/)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Filtros" }));
+    await user.click(screen.getByRole("button", { name: "Filtrar salidas" }));
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Fluviales" }));
     expect(screen.getByRole("img", { name: "Etacer" })).toBeInTheDocument();
@@ -206,7 +206,7 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
     renderBoard();
     await screen.findByText("Andén 03");
 
-    await user.click(screen.getByRole("button", { name: "Filtros" }));
+    await user.click(screen.getByRole("button", { name: "Filtrar salidas" }));
     const search = screen.getByLabelText("Buscar empresa");
     await user.type(search, "Túnel");
     expect(screen.getByRole("button", { name: "Túnel Bus" })).toBeInTheDocument();
@@ -319,7 +319,7 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
     expect(alertsToggle).toHaveAttribute("aria-checked", "false");
 
     await user.click(screen.getByRole("link", { name: /^Horarios$/ }));
-    expect(await screen.findByRole("heading", { name: "Próximo servicio" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Próxima salida" })).toBeInTheDocument();
   });
 
   test("accepting ConsentPromptDialog closes cleanly without reverting choice to rejected", async () => {

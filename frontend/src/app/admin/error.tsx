@@ -6,6 +6,7 @@ export default function AdminRouteError({ reset }: { error: Error & { digest?: s
   return (
     <StatusErrorView
       status="500"
+      showTechnicalStatus
       headingSize="lg"
       title="No pudimos cargar el panel"
       description="Probá actualizar la sesión o reintentá en unos momentos."

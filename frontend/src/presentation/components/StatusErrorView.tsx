@@ -20,6 +20,7 @@ export interface StatusErrorViewProps {
   primaryAction: ErrorAction;
   secondaryAction?: ErrorAction;
   headingSize?: "lg" | "xl";
+  showTechnicalStatus?: boolean;
 }
 
 function StatusIcon({ status }: Readonly<{ status: HttpErrorStatus }>) {
@@ -37,6 +38,7 @@ export function StatusErrorView({
   primaryAction,
   secondaryAction,
   headingSize = "xl",
+  showTechnicalStatus = false,
 }: Readonly<StatusErrorViewProps>) {
   const isDanger = status === "403" || status === "500" || status === "502" || status === "503";
   const headingClass =
@@ -54,14 +56,16 @@ export function StatusErrorView({
         >
           <StatusIcon status={status} />
         </span>
-        <span className="rounded-md border border-[var(--cl-accent)]/35 bg-[var(--cl-accent)]/12 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[var(--cl-accent)]">
-          HTTP {status}
-        </span>
+        {showTechnicalStatus ? (
+          <span className="rounded-md border border-[var(--cl-accent)]/35 bg-[var(--cl-accent)]/12 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[var(--cl-accent)]">
+            HTTP {status}
+          </span>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-2">
         <h1 className={headingClass}>{title}</h1>
-        <p className="max-w-[320px] text-xs leading-relaxed text-[var(--cl-muted)]">{description}</p>
+        <p className="max-w-[360px] text-sm leading-relaxed text-[var(--cl-muted)]">{description}</p>
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-3">

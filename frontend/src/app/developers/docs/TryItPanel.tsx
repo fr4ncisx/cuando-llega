@@ -48,7 +48,7 @@ export function TryItPanel({ path, parameters, apiKey, onQueryChange }: TryItPan
   const run = async () => {
     setError(null);
     if (!apiKey.startsWith("cl_dev_")) {
-      setError("Pegá tu API key con prefijo cl_dev_ en el campo superior para probar.");
+      setError("Pegá tu clave API con prefijo cl_dev_ en el campo superior para probar.");
       return;
     }
     const now = Date.now();

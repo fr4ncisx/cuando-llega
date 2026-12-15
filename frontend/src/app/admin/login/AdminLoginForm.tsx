@@ -55,7 +55,7 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
     event.preventDefault();
     setErrorMsg(null);
     if (!/^\d{6}$/.test(otpCode)) {
-      setFieldErrors({ otp: "Ingresá los 6 dígitos del código OTP." });
+      setFieldErrors({ otp: "Ingresá los 6 dígitos del código de verificación." });
       return;
     }
     setFieldErrors({});
@@ -68,13 +68,13 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        setErrorMsg(localizeAuthError(body?.message, "Código OTP inválido o expirado."));
+        setErrorMsg(localizeAuthError(body?.message, "Código de verificación inválido o expirado."));
         return;
       }
       router.push("/admin/telemetry");
       router.refresh();
     } catch {
-      setErrorMsg("Error de red verificando código OTP.");
+      setErrorMsg("Error de red verificando el código.");
     } finally {
       setSubmitting(false);
     }
@@ -92,7 +92,7 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
 
       {isDevMode ? (
         <p className="rounded-xl border border-[var(--cl-border)] bg-[var(--cl-surface)] px-3 py-2 text-xs text-[var(--cl-muted)]">
-          Entorno de desarrollo: verificación OTP simulada activa.
+          Entorno de desarrollo: verificación simulada activa.
         </p>
       ) : null}
 
@@ -170,7 +170,7 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
         <form noValidate onSubmit={handleOtpSubmit} className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)] bg-[var(--cl-surface)] p-6">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="otp-input" className="text-xs font-semibold">
-              Código OTP
+              Código de verificación
             </label>
             <p id="otp-format-hint" className="text-xs text-[var(--cl-muted)]">
               {isDevMode

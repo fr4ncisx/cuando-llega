@@ -4,7 +4,7 @@ const EXACT_ERROR_MAP: Record<string, string> = {
   "invalid username or password":
     "El usuario o la contraseña no son correctos. Verificá los datos e intentá nuevamente.",
   "invalid or expired otp code":
-    "El código OTP no es válido o expiró. Intentá nuevamente.",
+    "El código de verificación no es válido o expiró. Intentá nuevamente.",
   "missing pre-authentication token":
     "La sesión previa expiró. Volvé a ingresar tus credenciales.",
   "authentication required":

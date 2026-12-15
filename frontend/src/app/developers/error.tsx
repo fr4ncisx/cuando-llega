@@ -7,6 +7,7 @@ export default function DevelopersError({ reset }: { error: Error & { digest?: s
   return (
     <StatusErrorView
       status="500"
+      showTechnicalStatus
       title="No pudimos cargar el portal"
       description="El servicio de desarrolladores tuvo un problema temporal. Reintentá en unos segundos."
       primaryAction={{ label: "Reintentar", onClick: () => reset() }}

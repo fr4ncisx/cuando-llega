@@ -624,20 +624,21 @@ export function ArrivalsBoard({
             ) : (
               <>
                 <div className="flex shrink-0 items-center justify-between gap-2">
-                  <h2 className="text-xs font-semibold text-[var(--cl-muted)]">Próximo servicio</h2>
+                  <h2 className="text-xs font-semibold text-[var(--cl-muted)]">Próxima salida</h2>
                   <m.button
                     type="button"
                     whileTap={{ scale: 0.94 }}
                     onClick={() => setShowFiltersModal(true)}
-                    aria-label={activeFilterCount > 0 ? `Filtros: ${activeFilterCount} activos` : "Filtros"}
-                    title="Filtros"
-                    className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold ${
+                    aria-label={activeFilterCount > 0 ? `Filtros: ${activeFilterCount} activos` : "Filtrar salidas"}
+                    title="Filtrar salidas"
+                    className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${
                       activeFilterCount > 0
                         ? "border border-[var(--cl-accent)]/60 bg-[var(--cl-surface)] text-[var(--cl-text)]"
                         : "text-[var(--cl-muted)] hover:bg-[var(--cl-surface)] hover:text-[var(--cl-text)]"
                     }`}
                   >
-                    <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
+                    <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    <span>Filtrar</span>
                     {activeFilterCount > 0 ? (
                       <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--cl-accent)] px-1 text-[10px] font-bold text-[var(--cl-accent-fg)]">
                         {activeFilterCount}
@@ -793,7 +794,7 @@ export function ArrivalsBoard({
                 ) : (
                   <div className="flex min-h-0 flex-1 flex-col gap-2.5">
                     <article
-                      aria-label="Próximo servicio"
+                      aria-label="Próxima salida"
                       className="cl-hero-surface flex shrink-0 items-center justify-between gap-4 rounded-2xl border-2 border-[var(--cl-accent)]/55 px-4 py-3.5 shadow-sm"
                     >
                       <div className="flex min-w-0 flex-col gap-1.5">

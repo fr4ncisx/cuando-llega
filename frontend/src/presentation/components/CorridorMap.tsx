@@ -655,8 +655,8 @@ export function CorridorMap({
   const renderSelectionBanner = () => {
     if (activeAlert) {
       const isSevereAlert = activeAlert.severity === "severe";
-      const alertBorderClass = isSevereAlert ? "border-(--cl-danger)" : "border-(--cl-accent)";
-      const alertBadgeClass = isSevereAlert ? "text-(--cl-danger)" : "text-(--cl-accent)";
+      const alertBorderClass = isSevereAlert ? "border-[var(--cl-danger)]" : "border-[var(--cl-accent)]";
+      const alertBadgeClass = isSevereAlert ? "text-[var(--cl-danger)]" : "text-[var(--cl-accent)]";
       return (
         <m.div
           key={`alert-${activeAlert.id}`}
@@ -665,7 +665,7 @@ export function CorridorMap({
           exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.16 }}
           aria-label="Detalle del incidente seleccionado"
-          className={`flex shrink-0 items-center justify-between gap-3 rounded-2xl border-2 ${alertBorderClass} bg-(--cl-surface) p-3.5`}
+          className={`flex shrink-0 items-center justify-between gap-3 rounded-2xl border-2 ${alertBorderClass} bg-[var(--cl-surface)] p-3.5`}
         >
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -683,8 +683,8 @@ export function CorridorMap({
                 </span>
               ) : null}
             </div>
-            <p className="font-display text-sm font-bold text-(--cl-text)">{activeAlert.title}</p>
-            <p className="truncate text-xs text-(--cl-muted)">{activeAlert.locationLabel}</p>
+            <p className="font-display text-sm font-bold text-[var(--cl-text)]">{activeAlert.title}</p>
+            <p className="truncate text-xs text-[var(--cl-muted)]">{activeAlert.locationLabel}</p>
           </div>
 
           <button
@@ -692,7 +692,7 @@ export function CorridorMap({
             onClick={closeAlertAndFitCorridor}
             aria-label="Cerrar aviso y ver corredor"
             title="Cerrar"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-(--cl-border)/50 bg-(--cl-bg) text-(--cl-text) hover:border-(--cl-accent)"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)] text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -717,7 +717,7 @@ export function CorridorMap({
           exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.16 }}
           aria-label="Detalle de la unidad seleccionada"
-          className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border-2 border-(--cl-accent) bg-(--cl-surface) px-3.5 py-2.5"
+          className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border-2 border-[var(--cl-accent)] bg-[var(--cl-surface)] px-3.5 py-2.5"
         >
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -728,15 +728,15 @@ export function CorridorMap({
                 height={20}
                 className="h-5 w-5 shrink-0 rounded-md object-cover"
               />
-              <span className="font-display text-sm font-bold text-(--cl-text)">
+              <span className="font-display text-sm font-bold text-[var(--cl-text)]">
                 {resolveCarrierDisplayName(activeVehicle.carrier, carriers)}
               </span>
               {activeVehicle.vehicleId ? (
-                <span className="rounded bg-(--cl-bg) px-1.5 py-0.5 text-[11px] font-bold text-(--cl-text)">
+                <span className="rounded bg-[var(--cl-bg)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--cl-text)]">
                   {activeVehicle.vehicleId}
                 </span>
               ) : null}
-              <span className="text-xs font-semibold text-(--cl-text)/80">
+              <span className="text-xs font-semibold text-[var(--cl-text)]/80">
                 {activeVehicle.mode === "direct" ? "Directo" : "Recorrido"}
               </span>
               {showDelay ? (
@@ -756,9 +756,9 @@ export function CorridorMap({
                 </span>
               ) : null}
             </div>
-            <div className="flex flex-wrap items-center gap-2.5 text-xs text-(--cl-muted)">
-              <span className="inline-flex items-center gap-1 font-semibold text-(--cl-text)">
-                <Gauge aria-hidden="true" className="h-3.5 w-3.5 text-(--cl-accent)" />
+            <div className="flex flex-wrap items-center gap-2.5 text-xs text-[var(--cl-muted)]">
+              <span className="inline-flex items-center gap-1 font-semibold text-[var(--cl-text)]">
+                <Gauge aria-hidden="true" className="h-3.5 w-3.5 text-[var(--cl-accent)]" />
                 <span>{speedLabel}</span>
               </span>
               <span>{formatTrafficLabel(activeVehicle.trafficLevel)}</span>
@@ -769,10 +769,10 @@ export function CorridorMap({
           </div>
 
           <div className="shrink-0 text-right">
-            <p className="font-display text-xl font-bold leading-none text-(--cl-accent)">
+            <p className="font-display text-xl font-bold leading-none text-[var(--cl-accent)]">
               {formatMinutesLabel(activeVehicle.etaMinutes)}
             </p>
-            <p className="font-tabular mt-1 inline-flex items-center gap-1 text-xs font-medium text-(--cl-muted)">
+            <p className="font-tabular mt-1 inline-flex items-center gap-1 text-xs font-medium text-[var(--cl-muted)]">
               <Clock aria-hidden="true" className="h-3 w-3 shrink-0" />
               <span>{formatCordobaTime(activeVehicle.estimatedArrivalTime)} hs</span>
             </p>
@@ -788,14 +788,14 @@ export function CorridorMap({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.15 }}
-        className="flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-(--cl-border)/50 bg-(--cl-surface) px-4 py-3 text-xs text-(--cl-muted)"
+        className="flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-[var(--cl-border)]/50 bg-[var(--cl-surface)] px-4 py-3 text-xs text-[var(--cl-muted)]"
       >
         <span>No hay unidades en ruta con este filtro.</span>
         {hasActiveFilter ? (
           <button
             type="button"
             onClick={onClearFilters}
-            className="inline-flex min-h-11 shrink-0 items-center font-bold text-(--cl-accent)"
+            className="inline-flex min-h-11 shrink-0 items-center font-bold text-[var(--cl-accent)]"
           >
             Ver todas
           </button>
@@ -808,10 +808,10 @@ export function CorridorMap({
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-x-clip">
       <div className="flex shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
-          <h2 className="text-xs font-semibold text-(--cl-muted)">
+          <h2 className="text-xs font-semibold text-[var(--cl-muted)]">
             Unidades en ruta: {liveVehicles.length}
           </h2>
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-(--cl-live)">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--cl-live)]">
             <Radio aria-hidden="true" className="h-3 w-3 shrink-0" />
             <span>En vivo</span>
           </span>
@@ -821,7 +821,7 @@ export function CorridorMap({
       <div className="flex shrink-0 items-center gap-2">
         <section
           aria-label="Alternar tipo de recorrido en mapa"
-          className="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-(--cl-surface) p-1"
+          className="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-[var(--cl-surface)] p-1"
         >
           {(
             [
@@ -839,14 +839,14 @@ export function CorridorMap({
                 aria-pressed={selected}
                 onClick={() => onModeChange(value)}
                 className={`relative min-h-11 rounded-lg px-2 text-xs font-bold ${
-                  selected ? "text-(--cl-accent-fg)" : "text-(--cl-muted) hover:text-(--cl-text)"
+                  selected ? "text-[var(--cl-accent-fg)]" : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
                 }`}
               >
                 {selected ? (
                   <m.span
                     layoutId="map-mode-active-pill"
                     transition={{ duration: 0.08, ease: "easeOut" }}
-                    className="absolute inset-0 rounded-lg bg-(--cl-accent)"
+                    className="absolute inset-0 rounded-lg bg-[var(--cl-accent)]"
                   />
                 ) : null}
                 <span className="relative z-10">{label}</span>
@@ -863,21 +863,21 @@ export function CorridorMap({
           title={activeCarrierLabel ? `Empresa: ${activeCarrierLabel}` : "Filtrar por empresa"}
           className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
             activeCarrierLabel
-              ? "border-(--cl-accent) bg-(--cl-surface) text-(--cl-text)"
-              : "border-(--cl-border)/35 bg-(--cl-surface) text-(--cl-muted) hover:border-(--cl-accent) hover:text-(--cl-text)"
+              ? "border-[var(--cl-accent)] bg-[var(--cl-surface)] text-[var(--cl-text)]"
+              : "border-[var(--cl-border)]/35 bg-[var(--cl-surface)] text-[var(--cl-muted)] hover:border-[var(--cl-accent)] hover:text-[var(--cl-text)]"
           }`}
         >
           <Building2 aria-hidden="true" className="h-4 w-4" />
           {activeCarrierLabel ? (
             <span
               aria-hidden="true"
-              className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-(--cl-accent)"
+              className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--cl-accent)]"
             />
           ) : null}
         </m.button>
       </div>
 
-      <div className="cl-leaflet-host relative min-h-50 flex-1 overflow-hidden rounded-2xl border border-(--cl-border)/60 bg-(--cl-surface)">
+      <div className="cl-leaflet-host relative min-h-50 flex-1 overflow-hidden rounded-2xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)]">
         <div
           ref={containerRef}
           className="h-full w-full"

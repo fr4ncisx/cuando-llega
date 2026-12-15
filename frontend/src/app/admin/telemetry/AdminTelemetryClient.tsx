@@ -304,7 +304,7 @@ export function AdminTelemetryClient({
 
         <div className="flex flex-col gap-2">
           <h3 className="text-xs font-semibold uppercase text-[var(--cl-muted)]">
-            Cuentas con strikes: {abuse.accounts.length}
+            Cuentas con alertas de uso: {abuse.accounts.length}
           </h3>
           {abuse.accounts.length === 0 ? (
             <p className="text-xs text-[var(--cl-muted)]">Sin cuentas sancionadas o suspendidas.</p>

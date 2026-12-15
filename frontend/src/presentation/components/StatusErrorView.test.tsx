@@ -13,7 +13,7 @@ describe("StatusErrorView", () => {
       />,
     );
 
-    expect(screen.getByText("HTTP 403")).toBeInTheDocument();
+    expect(screen.queryByText("HTTP 403")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Acceso bloqueado" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ir al acceso" })).toHaveAttribute("href", "/");
   });
@@ -23,6 +23,7 @@ describe("StatusErrorView", () => {
     render(
       <StatusErrorView
         status="503"
+        showTechnicalStatus
         title="Servicio temporalmente no disponible"
         description="Reintentá en unos segundos."
         primaryAction={{ label: "Reintentar", onClick: onRetry }}

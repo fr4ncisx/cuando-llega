@@ -501,10 +501,10 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect(page.getByRole("img", { name: "Fluviales" }).first()).toBeVisible();
 
     await page.getByRole("button", { name: "Salidas desde Paraná" }).click();
-    await expect(page.getByLabel("Próximo servicio")).toContainText("Andén 04");
+    await expect(page.getByLabel("Próxima salida")).toContainText("Andén 04");
     await page.getByRole("button", { name: "Salidas desde Santa Fe" }).click();
-    await expect(page.getByLabel("Próximo servicio")).toContainText("Andén 12");
-    await page.getByRole("button", { name: "Filtros", exact: true }).click();
+    await expect(page.getByLabel("Próxima salida")).toContainText("Andén 12");
+    await page.getByRole("button", { name: "Filtrar salidas", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Filtrar salidas" })).toBeVisible();
 
     const closeFiltersBtn = page.getByRole("button", { name: "Cerrar filtros" });
@@ -591,17 +591,25 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect.poll(() => telemetryRequests.length).toBe(1);
     await page.getByRole("link", { name: "Horarios", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("heading", { name: "Próximo servicio" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Próxima salida" })).toBeVisible();
     await page.goto("/schedules");
-    await expect(page.getByRole("heading", { name: "Próximo servicio" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Próxima salida" })).toBeVisible();
   });
 
   test("error views for 404 and service unavailable render cleanly without scroll", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/ruta-que-no-existe");
-    await expect(page.getByText("HTTP 404")).toBeVisible();
+    await expect(page.getByText("HTTP 404")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "No encontramos esta página" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Volver a horarios" })).toBeVisible();
+
+    await page.goto("/offline");
+    await expect(page.getByRole("heading", { name: "Sin conexión a internet" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Volver a intentar" })).toBeVisible();
+    const offlineAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(offlineAxe.violations).toEqual([]);
 
     await page.goto("/developers/ruta-inexistente");
     await expect(page.getByText("HTTP 404")).toBeVisible();
@@ -641,7 +649,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.getByLabel("Contraseña").fill("dev-only-change-me");
     await page.getByRole("button", { name: "Continuar" }).click();
 
-    await expect(page.getByLabel("Código OTP")).toBeVisible();
+    await expect(page.getByLabel("Código de verificación")).toBeVisible();
     const storageCounts = await page.evaluate(() => ({
       ls: window.localStorage.length,
       ss: window.sessionStorage.length,

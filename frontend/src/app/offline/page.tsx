@@ -9,7 +9,7 @@ export default function OfflinePage() {
       </span>
       <div className="flex flex-col gap-1.5">
         <h1 className="font-display text-2xl font-bold">Sin conexión a internet</h1>
-        <p className="max-w-[280px] text-xs leading-relaxed text-[var(--cl-muted)]">
+        <p className="max-w-[340px] text-sm leading-relaxed text-[var(--cl-muted)]">
           Revisá tu señal de datos o Wi-Fi y volvé a cargar para ver las próximas salidas.
         </p>
       </div>

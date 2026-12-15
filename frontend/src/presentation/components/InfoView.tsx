@@ -147,7 +147,11 @@ export function InfoView({
           />
           <PrivacySwitchRow
             title="Incluir datos técnicos de dispositivo"
-            description="Adjunta navegador, sistema operativo y rango de pantalla a esas métricas anónimas. Si lo apagás, se omiten."
+            description={
+              isAccepted
+                ? "Adjunta navegador, sistema operativo y rango de pantalla a esas métricas anónimas. Si lo apagás, se omiten."
+                : "Requiere activar el registro anónimo arriba."
+            }
             checked={isAccepted && deviceTelemetryEnabled}
             disabled={!isAccepted}
             onToggle={() => onDeviceTelemetryChange(!deviceTelemetryEnabled)}

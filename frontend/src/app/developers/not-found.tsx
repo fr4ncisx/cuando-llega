@@ -5,6 +5,7 @@ export default function DevelopersNotFound() {
   return (
     <StatusErrorView
       status="404"
+      showTechnicalStatus
       title="No encontramos esta ruta del portal"
       description="Verificá la dirección ingresada o consultá la referencia interactiva de la API."
       primaryAction={{
