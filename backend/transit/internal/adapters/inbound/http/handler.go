@@ -3,6 +3,7 @@ package httpadapter
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -97,7 +98,7 @@ func (h *Handler) handleGetArrivals(w http.ResponseWriter, r *http.Request) {
 
 	res, err := h.service.GetNextArrivals(r.Context(), origin, carrier, mode, limit)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_query", err.Error())
+		writeError(w, http.StatusBadRequest, "invalid_query", safeTransitDomainMessage(err, "invalid query parameters"))
 		return
 	}
 
@@ -140,7 +141,7 @@ func (h *Handler) handleIngestTelemetry(w http.ResponseWriter, r *http.Request) 
 
 	carrier := domain.Carrier(req.Carrier)
 	if err := domain.ValidateCarrier(carrier); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_carrier", err.Error())
+		writeError(w, http.StatusBadRequest, "invalid_carrier", safeTransitDomainMessage(err, "invalid carrier"))
 		return
 	}
 
@@ -175,7 +176,7 @@ func (h *Handler) handleIngestTelemetry(w http.ResponseWriter, r *http.Request) 
 		ObservedAt: obs.UTC(),
 	}
 	if err := h.service.IngestBusTelemetry(r.Context(), ping); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_telemetry", err.Error())
+		writeError(w, http.StatusBadRequest, "invalid_telemetry", safeTransitDomainMessage(err, "invalid telemetry payload"))
 		return
 	}
 	w.Header().Set(headerCacheControl, cacheNoStore)
@@ -208,7 +209,7 @@ func (h *Handler) handleIngestTelemetryBatch(w http.ResponseWriter, r *http.Requ
 
 	carrier := domain.Carrier(items[0].Carrier)
 	if err := domain.ValidateCarrier(carrier); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_carrier", err.Error())
+		writeError(w, http.StatusBadRequest, "invalid_carrier", safeTransitDomainMessage(err, "invalid carrier"))
 		return
 	}
 	if err := h.auth.Verify(
@@ -248,7 +249,7 @@ func (h *Handler) handleIngestTelemetryBatch(w http.ResponseWriter, r *http.Requ
 		})
 	}
 	if err := h.service.IngestBusTelemetryBatch(r.Context(), pings); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_telemetry", err.Error())
+		writeError(w, http.StatusBadRequest, "invalid_telemetry", safeTransitDomainMessage(err, "invalid telemetry batch"))
 		return
 	}
 	w.Header().Set(headerCacheControl, cacheNoStore)
@@ -262,7 +263,7 @@ func (h *Handler) handleGetAlerts(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := h.service.GetCorridorAlerts(r.Context(), origin)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_origin", err.Error())
+		writeError(w, http.StatusBadRequest, "invalid_origin", safeTransitDomainMessage(err, "invalid origin filter"))
 		return
 	}
 	w.Header().Set(headerCacheControl, "public, max-age=5")
@@ -306,7 +307,7 @@ func (h *Handler) handleIngestAlert(w http.ResponseWriter, r *http.Request) {
 	}
 	carrier := domain.Carrier(req.Carrier)
 	if err := domain.ValidateCarrier(carrier); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_carrier", err.Error())
+		writeError(w, http.StatusBadRequest, "invalid_carrier", safeTransitDomainMessage(err, "invalid carrier"))
 		return
 	}
 	if err := h.auth.Verify(
@@ -408,7 +409,23 @@ type errorBody struct {
 	Message string `json:"message"`
 }
 
+func safeTransitDomainMessage(err error, fallback string) string {
+	switch {
+	case errors.Is(err, domain.ErrInvalidOrigin),
+		errors.Is(err, domain.ErrInvalidCarrier),
+		errors.Is(err, domain.ErrInvalidServiceMode),
+		errors.Is(err, domain.ErrInvalidDirection),
+		errors.Is(err, domain.ErrOutOfCorridor),
+		errors.Is(err, domain.ErrInvalidETA),
+		errors.Is(err, domain.ErrInvalidVehicleID):
+		return err.Error()
+	default:
+		return fallback
+	}
+}
+
 func writeError(w http.ResponseWriter, status int, code, message string) {
+	w.Header().Set(headerCacheControl, cacheNoStore)
 	writeJSON(w, status, errorBody{Code: code, Message: message})
 }
 

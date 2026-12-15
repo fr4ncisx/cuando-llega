@@ -23,8 +23,9 @@ describe("localizeAuthError", () => {
     );
   });
 
-  test("preserves existing Spanish backend messages and uses fallback when empty", () => {
+  test("preserves known Spanish backend messages and uses safe fallback for unknown errors", () => {
     expect(localizeAuthError("las contraseñas no coinciden")).toBe("las contraseñas no coinciden");
+    expect(localizeAuthError("sqlstate 42p01 internal table leak", "Error por defecto")).toBe("Error por defecto");
     expect(localizeAuthError("", "Error por defecto")).toBe("Error por defecto");
   });
 });

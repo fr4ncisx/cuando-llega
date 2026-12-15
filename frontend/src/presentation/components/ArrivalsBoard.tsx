@@ -629,7 +629,7 @@ export function ArrivalsBoard({
                     type="button"
                     whileTap={{ scale: 0.94 }}
                     onClick={() => setShowFiltersModal(true)}
-                    aria-label={activeFilterCount > 0 ? `Filtros (${activeFilterCount} activos)` : "Filtros"}
+                    aria-label={activeFilterCount > 0 ? `Filtros: ${activeFilterCount} activos` : "Filtros"}
                     title="Filtros"
                     className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold ${
                       activeFilterCount > 0
@@ -883,7 +883,7 @@ export function ArrivalsBoard({
               id: "alerts",
               href: "/alerts",
               label: "Avisos",
-              ariaLabel: unreadAlertsCount > 0 ? `Avisos (${unreadAlertsCount} sin leer)` : "Avisos",
+              ariaLabel: unreadAlertsCount > 0 ? `Avisos: ${unreadAlertsCount} sin leer` : "Avisos",
               icon: Bell,
             },
             { id: "info", href: "/info", label: "Más", ariaLabel: "Más", icon: Ellipsis },

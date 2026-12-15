@@ -2,6 +2,7 @@ package httpadapter
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"io"
@@ -24,15 +25,16 @@ type DBPinger interface {
 }
 
 type Handler struct {
-	service      *application.Service
-	dbPinger     DBPinger
-	clock        domain.Clock
-	profile      domain.RuntimeProfile
-	telemetryRL  *RateLimiter
-	authRL       *RateLimiter
-	pow          *powGate
-	turnstile    TurnstileVerifier
-	logger       *slog.Logger
+	service       *application.Service
+	dbPinger      DBPinger
+	clock         domain.Clock
+	profile       domain.RuntimeProfile
+	telemetryRL   *RateLimiter
+	authRL        *RateLimiter
+	pow           *powGate
+	turnstile     TurnstileVerifier
+	internalToken string
+	logger        *slog.Logger
 }
 
 func NewHandler(
@@ -57,6 +59,19 @@ func NewHandler(
 func (h *Handler) WithTurnstile(v TurnstileVerifier) *Handler {
 	h.turnstile = v
 	return h
+}
+
+func (h *Handler) WithInternalToken(token string) *Handler {
+	h.internalToken = strings.TrimSpace(token)
+	return h
+}
+
+func (h *Handler) hasValidInternalToken(r *http.Request) bool {
+	if h.internalToken == "" {
+		return false
+	}
+	provided := strings.TrimSpace(r.Header.Get("X-Internal-Service-Token"))
+	return subtle.ConstantTimeCompare([]byte(provided), []byte(h.internalToken)) == 1
 }
 
 func (h *Handler) Routes() http.Handler {
@@ -108,7 +123,7 @@ func (h *Handler) handleRecordTelemetry(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_telemetry", err.Error())
+		writeError(w, http.StatusBadRequest, "invalid_telemetry", "invalid usage event field")
 		return
 	}
 	w.WriteHeader(http.StatusAccepted)
@@ -128,6 +143,12 @@ func (h *Handler) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 
 	var req loginRequest
 	if !decodeStrictJSON(w, r, 4*1024, &req) {
+		return
+	}
+	acctKey := strings.ToLower(strings.TrimSpace(req.Username))
+	if acctKey != "" && !h.authRL.Allow("auth-acct:"+acctKey, h.clock.Now()) {
+		h.logger.Warn("admin login account rate limited")
+		writeError(w, http.StatusTooManyRequests, "rate_limited", "too many authentication attempts")
 		return
 	}
 
@@ -169,7 +190,7 @@ func (h *Handler) handleVerifyOTP(w http.ResponseWriter, r *http.Request) {
 
 	accessToken, ttl, err := h.service.VerifyAdminOTP(r.Context(), token, req.OTPCode)
 	if errors.Is(err, domain.ErrInvalidOTPFormat) {
-		writeError(w, http.StatusBadRequest, "invalid_otp_format", err.Error())
+		writeError(w, http.StatusBadRequest, "invalid_otp_format", "otp code must be 6 digits")
 		return
 	}
 	if errors.Is(err, domain.ErrForbiddenScope) {
@@ -247,6 +268,7 @@ func (h *Handler) handleUnsuspendDeveloper(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusInternalServerError, "update_failed", "unable to unsuspend developer account")
 		return
 	}
+	h.logger.Info("admin unsuspended developer", "developerId", devID)
 	writeJSON(w, http.StatusOK, map[string]any{"unsuspended": true, "id": devID})
 }
 
@@ -268,6 +290,7 @@ func (h *Handler) handleRevokeAbuseBan(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "update_failed", "unable to revoke abuse ban")
 		return
 	}
+	h.logger.Info("admin revoked abuse ban", "banId", banID)
 	writeJSON(w, http.StatusOK, map[string]any{"revoked": true, "id": banID})
 }
 
@@ -305,7 +328,7 @@ func (h *Handler) handleGetPeaks(w http.ResponseWriter, r *http.Request) {
 	peaks, err := h.service.GetDemandPeaks(r.Context(), fromDate, toDate, origin)
 	if err != nil {
 		if errors.Is(err, domain.ErrInvalidUsageEvent) {
-			writeError(w, http.StatusBadRequest, "invalid_origin", err.Error())
+			writeError(w, http.StatusBadRequest, "invalid_origin", "invalid origin filter")
 			return
 		}
 		writeError(w, http.StatusInternalServerError, "query_failed", "unable to query telemetry peaks")

@@ -356,7 +356,7 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
 
     expect(await screen.findByText("+6m atraso")).toBeInTheDocument();
     expect(screen.getByText("Demorado")).toBeInTheDocument();
-    await user.click(screen.getByRole("link", { name: "Avisos (1 sin leer)" }));
+    await user.click(screen.getByRole("link", { name: "Avisos: 1 sin leer" }));
     expect(await screen.findByRole("heading", { name: "Accidente en Ruta Nacional 168" })).toBeInTheDocument();
     expect(screen.queryByText("Salidas desde")).not.toBeInTheDocument();
     expect(screen.getByText("RN 168 km 14")).toBeInTheDocument();
@@ -509,7 +509,7 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
     const user = userEvent.setup();
     renderBoard();
 
-    await user.click(await screen.findByRole("link", { name: "Avisos (2 sin leer)" }));
+    await user.click(await screen.findByRole("link", { name: "Avisos: 2 sin leer" }));
     const headings = await screen.findAllByRole("heading", { level: 3 });
     expect(headings.map((h) => h.textContent)).toEqual([
       "Avería reciente en RN 168",

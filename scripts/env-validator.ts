@@ -72,6 +72,7 @@ export function validateEnvMap(
     "JWT_ISSUER",
     "JWT_AUDIENCE",
     "OTP_ENCRYPTION_KEY",
+    "INTERNAL_SERVICE_TOKEN",
     "FRONTEND_PORT",
     "NEXT_PUBLIC_APP_URL",
     "NEXT_PUBLIC_POLL_INTERVAL_MS",
@@ -106,6 +107,12 @@ export function validateEnvMap(
     }
     if ((env.OTP_ENCRYPTION_KEY ?? "").length < 32 || (env.OTP_ENCRYPTION_KEY ?? "").startsWith("dev-only-")) {
       errors.push("OTP_ENCRYPTION_KEY must be >= 32 characters without dev-only prefix in production");
+    }
+    if (
+      (env.INTERNAL_SERVICE_TOKEN ?? "").length < 32 ||
+      (env.INTERNAL_SERVICE_TOKEN ?? "").startsWith("dev-only-")
+    ) {
+      errors.push("INTERNAL_SERVICE_TOKEN must be >= 32 characters without dev-only prefix in production");
     }
     if ((env.POSTGRES_PASSWORD ?? "").startsWith("dev-only-")) {
       errors.push("POSTGRES_PASSWORD cannot use dev-only placeholder in production");

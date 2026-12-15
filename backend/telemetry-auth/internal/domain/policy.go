@@ -61,6 +61,17 @@ func ValidateProductionTurnstileSecret(profile RuntimeProfile, secret string) er
 	}
 }
 
+func ValidateProductionInternalToken(profile RuntimeProfile, token string) error {
+	if profile != ProfileProduction {
+		return nil
+	}
+	trimmed := strings.TrimSpace(token)
+	if len(trimmed) < 32 || strings.HasPrefix(trimmed, "dev-only-") {
+		return ErrInvalidProfile
+	}
+	return nil
+}
+
 func ValidateAndNormalizeUsageEvent(ev UsageEvent) (UsageEvent, error) {
 	if !inSet(ev.EventType, "app_open", "filter_change", "arrival_refresh", "theme_toggle") {
 		return UsageEvent{}, ErrInvalidUsageEvent

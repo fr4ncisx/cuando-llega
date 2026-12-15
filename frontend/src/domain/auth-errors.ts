@@ -37,6 +37,23 @@ const EXACT_ERROR_MAP: Record<string, string> = {
     "El portal de desarrolladores no está disponible temporalmente. Intentá más tarde.",
   "internal server error":
     "Ocurrió un error interno en el servidor. Intentá nuevamente en unos minutos.",
+  "las contraseñas no coinciden": "las contraseñas no coinciden",
+  "debés aceptar los términos de uso y el límite de 60 req/min":
+    "Debés aceptar los términos de uso y el límite de 60 req/min.",
+  "verificación anti-bot inválida o expirada; recargá e intentá nuevamente":
+    "Verificación anti-bot inválida o expirada; recargá e intentá nuevamente.",
+  "verificación cloudflare turnstile inválida o expirada; completá el captcha e intentá nuevamente":
+    "Verificación de seguridad inválida o expirada; completá el control e intentá nuevamente.",
+  "no se admiten correos temporales o descartables; usá una dirección permanente":
+    "No se admiten correos temporales o descartables; usá una dirección permanente.",
+  "demasiados intentos de registro desde tu conexión; esperá unos minutos":
+    "Demasiados intentos de registro desde tu conexión; esperá unos minutos.",
+  "acceso en pausa temporal tras primer aviso por actividad anómala":
+    "Acceso en pausa temporal tras primer aviso por actividad anómala.",
+  "cuenta suspendida e ips bloqueadas por reincidencia de abuso":
+    "Cuenta suspendida e IPs bloqueadas por reincidencia de abuso.",
+  "tu cuenta fue suspendida por reincidencia de abuso en la api":
+    "Tu cuenta fue suspendida por reincidencia de abuso en la API.",
 };
 
 export function isValidEmailAddress(value: string): boolean {
@@ -58,5 +75,5 @@ export function localizeAuthError(
   if (!trimmed) return fallback;
   const mapped = EXACT_ERROR_MAP[trimmed.toLowerCase()];
   if (mapped) return mapped;
-  return trimmed;
+  return fallback;
 }

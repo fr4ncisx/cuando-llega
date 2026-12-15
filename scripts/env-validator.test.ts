@@ -30,6 +30,7 @@ const BASE_EXAMPLE_KEYS = [
   "JWT_ISSUER",
   "JWT_AUDIENCE",
   "OTP_ENCRYPTION_KEY",
+  "INTERNAL_SERVICE_TOKEN",
   "DEV_ADMIN_USER",
   "DEV_ADMIN_PASSWORD",
   "DEV_OTP_PIN",
@@ -71,6 +72,7 @@ function buildValidEnv(overrides: Record<string, string> = {}): Record<string, s
     JWT_ISSUER: "cuandollega-api",
     JWT_AUDIENCE: "cuandollega-admin",
     OTP_ENCRYPTION_KEY: "dev-only-unsafe-replace-with-32-byte-aes-key",
+    INTERNAL_SERVICE_TOKEN: "dev-only-unsafe-replace-with-min-32-byte-internal-token",
     DEV_ADMIN_USER: "admin",
     DEV_ADMIN_PASSWORD: "dev-only-change-me",
     DEV_OTP_PIN: "123456",
@@ -107,6 +109,7 @@ describe("env-validator fail-fast rules", () => {
     expect(res.errors.some((e) => e.includes("JWT_SIGNING_KEY"))).toBe(true);
     expect(res.errors.some((e) => e.includes("POSTGRES_PASSWORD"))).toBe(true);
     expect(res.errors.some((e) => e.includes("TURNSTILE_SECRET_KEY"))).toBe(true);
+    expect(res.errors.some((e) => e.includes("INTERNAL_SERVICE_TOKEN"))).toBe(true);
     expect(res.errors.some((e) => e.includes("NEXT_PUBLIC_TURNSTILE_SITE_ID"))).toBe(true);
   });
 
@@ -117,6 +120,7 @@ describe("env-validator fail-fast rules", () => {
       POSTGRES_PASSWORD: "strong-random-db-password-2026",
       JWT_SIGNING_KEY: "a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8",
       OTP_ENCRYPTION_KEY: "z9y8x7w6v5u4t3s2r1q0p9o8n7m6l5k4j3i2",
+      INTERNAL_SERVICE_TOKEN: "m1n2o3p4q5r6s7t8u9v0w1x2y3z4a5b6c7d8",
       TURNSTILE_SECRET_KEY: "0x4AAAAAAA_prod_secret_turnstile_2026",
       NEXT_PUBLIC_TURNSTILE_SITE_ID: "0x4AAAAAAA_prod_site_id_2026",
     });

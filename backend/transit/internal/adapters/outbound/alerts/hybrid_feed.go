@@ -54,7 +54,12 @@ func NewHybridAlertFeedWithOptions(
 		cacheTTL = defaultFeedTTL
 	}
 	return &HybridAlertFeed{
-		client:       &http.Client{Timeout: timeout},
+		client: &http.Client{
+			Timeout: timeout,
+			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		},
 		tunelRSSURL:  strings.TrimSpace(tunelRSSURL),
 		tomtomAPIURL: strings.TrimSpace(tomtomAPIURL),
 		tomtomAPIKey: strings.TrimSpace(tomtomAPIKey),

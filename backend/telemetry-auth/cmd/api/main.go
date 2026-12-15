@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 	_ "time/tzdata"
@@ -44,12 +45,17 @@ func main() {
 		os.Exit(1)
 	}
 	turnstileSecret := os.Getenv("TURNSTILE_SECRET_KEY")
+	internalToken := strings.TrimSpace(os.Getenv("INTERNAL_SERVICE_TOKEN"))
 	if err := domain.ValidateProductionSecrets(profile, jwtKey, otpKey); err != nil {
 		logger.Error("invalid secrets for production profile", "error", err)
 		os.Exit(1)
 	}
 	if err := domain.ValidateProductionTurnstileSecret(profile, turnstileSecret); err != nil {
 		logger.Error("invalid turnstile secret for production profile", "error", err)
+		os.Exit(1)
+	}
+	if err := domain.ValidateProductionInternalToken(profile, internalToken); err != nil {
+		logger.Error("invalid internal service token for production profile", "error", err)
 		os.Exit(1)
 	}
 
@@ -140,7 +146,7 @@ func main() {
 	turnstileVerifier := httpadapter.NewCloudflareTurnstileVerifier(profile, turnstileSecret, "", nil)
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           httpadapter.NewHandler(svc, store, domain.RealClock{}, profile, logger).WithTurnstile(turnstileVerifier).Routes(),
+		Handler:           httpadapter.NewHandler(svc, store, domain.RealClock{}, profile, logger).WithTurnstile(turnstileVerifier).WithInternalToken(internalToken).Routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,

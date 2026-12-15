@@ -304,7 +304,7 @@ export function AdminTelemetryClient({
 
         <div className="flex flex-col gap-2">
           <h3 className="text-xs font-semibold uppercase text-[var(--cl-muted)]">
-            Cuentas con strikes ({abuse.accounts.length})
+            Cuentas con strikes: {abuse.accounts.length}
           </h3>
           {abuse.accounts.length === 0 ? (
             <p className="text-xs text-[var(--cl-muted)]">Sin cuentas sancionadas o suspendidas.</p>
@@ -346,7 +346,7 @@ export function AdminTelemetryClient({
 
         <div className="flex flex-col gap-2">
           <h3 className="text-xs font-semibold uppercase text-[var(--cl-muted)]">
-            Bloqueos IP y fingerprints activos ({abuse.activeBans.length})
+            Bloqueos IP y fingerprints activos: {abuse.activeBans.length}
           </h3>
           {abuse.activeBans.length === 0 ? (
             <p className="text-xs text-[var(--cl-muted)]">Sin bloqueos activos por IP o huella digital.</p>
@@ -379,7 +379,7 @@ export function AdminTelemetryClient({
         {abuse.recentEvents.length > 0 ? (
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold uppercase text-[var(--cl-muted)]">
-              Incidentes recientes ({abuse.recentEvents.length})
+              Incidentes recientes: {abuse.recentEvents.length}
             </h3>
             <ul className="flex flex-col gap-1.5 text-[11px] text-[var(--cl-muted)]">
               {abuse.recentEvents.slice(0, 10).map((ev) => (

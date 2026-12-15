@@ -28,6 +28,7 @@ const FOUC_GUARD_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const headerStore = await headers();
   const rawHost = headerStore.get("x-forwarded-host") || headerStore.get("host");
+  const nonce = headerStore.get("x-nonce") ?? undefined;
   const isDevelopersSurface =
     headerStore.get("x-cl-surface") === "developers" || isDevelopersHost(rawHost);
 
@@ -35,7 +36,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="es" className={plusJakarta.variable} suppressHydrationWarning>
       <head>
         <meta name="color-scheme" content="light dark" />
-        <script dangerouslySetInnerHTML={{ __html: FOUC_GUARD_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: FOUC_GUARD_SCRIPT }} />
       </head>
       <body className="antialiased">
         <div

@@ -40,11 +40,20 @@ func (rl *RateLimiter) Allow(key string, now time.Time) bool {
 				delete(rl.buckets, k)
 			}
 		}
-		for k := range rl.buckets {
-			if len(rl.buckets) < maxRateLimiterBuckets {
-				break
+		if len(rl.buckets) >= maxRateLimiterBuckets {
+			var oldestKey string
+			var oldestReset time.Time
+			first := true
+			for k, b := range rl.buckets {
+				if first || b.resetAt.Before(oldestReset) {
+					oldestKey = k
+					oldestReset = b.resetAt
+					first = false
+				}
 			}
-			delete(rl.buckets, k)
+			if !first {
+				delete(rl.buckets, oldestKey)
+			}
 		}
 	}
 
@@ -63,11 +72,28 @@ func (rl *RateLimiter) Allow(key string, now time.Time) bool {
 	return true
 }
 
+func isTrustedProxyRemote(remoteAddr string) bool {
+	host, _, err := net.SplitHostPort(remoteAddr)
+	if err != nil {
+		host = remoteAddr
+	}
+	ip := net.ParseIP(strings.TrimSpace(host))
+	if ip == nil {
+		return false
+	}
+	return ip.IsLoopback() || ip.IsPrivate()
+}
+
 func ClientIPKey(r *http.Request) string {
-	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
-		first := strings.TrimSpace(strings.Split(fwd, ",")[0])
-		if first != "" {
-			return first
+	if isTrustedProxyRemote(r.RemoteAddr) {
+		if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
+			parts := strings.Split(fwd, ",")
+			for i := len(parts) - 1; i >= 0; i-- {
+				candidate := strings.TrimSpace(parts[i])
+				if net.ParseIP(candidate) != nil {
+					return candidate
+				}
+			}
 		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)

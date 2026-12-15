@@ -90,7 +90,7 @@ export function DeveloperConsoleSidebar({
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="docs-api-key" className="text-xs font-semibold text-[var(--cl-text)]">
-          API Key (solo en memoria)
+          API Key en memoria
         </label>
         <input
           id="docs-api-key"

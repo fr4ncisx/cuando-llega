@@ -89,14 +89,17 @@ function escapeHtml(text: string): string {
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }
 
 function resolveCarrierMarkUrl(slug: string, carriers: readonly CarrierSummary[]): string {
   if (slug === "etacer") return "/logos/etacer-mark.svg";
   if (slug === "fluviales") return "/logos/fluviales-mark.svg";
   const found = carriers.find((c) => c.slug === slug);
-  if (found?.logoPath) return found.logoPath;
+  if (found?.logoPath && found.logoPath.startsWith("/logos/") && !found.logoPath.includes("..")) {
+    return found.logoPath;
+  }
   return "/logos/fluviales-mark.svg";
 }
 
@@ -806,7 +809,7 @@ export function CorridorMap({
       <div className="flex shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <h2 className="text-xs font-semibold text-(--cl-muted)">
-            Unidades en ruta ({liveVehicles.length})
+            Unidades en ruta: {liveVehicles.length}
           </h2>
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-(--cl-live)">
             <Radio aria-hidden="true" className="h-3 w-3 shrink-0" />

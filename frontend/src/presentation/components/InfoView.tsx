@@ -141,7 +141,7 @@ export function InfoView({
         <div className="divide-y divide-[var(--cl-border)]/25 rounded-2xl border border-[var(--cl-border)]/45 bg-[var(--cl-surface)]">
           <PrivacySwitchRow
             title="Registrar consultas de forma anónima"
-            description="Si lo activás, anotamos terminal, filtros aplicados, tema y horario de consulta para medir demanda (se borra a los 90 días)."
+            description="Si lo activás, anotamos terminal, filtros aplicados, tema y horario de consulta para medir demanda; los datos se borran a los 90 días."
             checked={isAccepted}
             onToggle={() => onConsentChange(isAccepted ? "rejected" : "accepted")}
           />

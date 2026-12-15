@@ -205,6 +205,7 @@ func (c *developerController) handleRegister(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if !c.h.pow.VerifyAndConsume(req.ChallengeToken, req.ChallengeNonce, now) {
+		c.h.logger.Warn("developer register pow rejected")
 		writeJSONError(w, http.StatusBadRequest, "verificación anti-bot inválida o expirada; recargá e intentá nuevamente")
 		return
 	}
@@ -214,6 +215,7 @@ func (c *developerController) handleRegister(w http.ResponseWriter, r *http.Requ
 	}
 	if c.h.turnstile != nil && c.h.turnstile.Enabled() {
 		if err := c.h.turnstile.Verify(r.Context(), req.TurnstileToken, ClientIPKey(r)); err != nil {
+			c.h.logger.Warn("developer register turnstile rejected")
 			writeJSONError(w, http.StatusBadRequest, "verificación Cloudflare Turnstile inválida o expirada; completá el captcha e intentá nuevamente")
 			return
 		}
@@ -251,8 +253,15 @@ func (c *developerController) handleLogin(w http.ResponseWriter, r *http.Request
 		writeJSONError(w, http.StatusBadRequest, "invalid login payload")
 		return
 	}
+	acctKey := strings.ToLower(strings.TrimSpace(req.Email))
+	if acctKey != "" && !c.devAuthRL.Allow("dev-acct:"+acctKey, now) {
+		c.h.logger.Warn("developer login account rate limited")
+		writeJSONError(w, http.StatusTooManyRequests, "too many login attempts")
+		return
+	}
 	res, err := c.h.service.AuthenticateDeveloper(r.Context(), req.Email, req.Password)
 	if err != nil {
+		c.h.logger.Warn("developer login rejected")
 		c.writeDomainError(w, err)
 		return
 	}
@@ -355,6 +364,13 @@ func (c *developerController) handleRevokeKey(w http.ResponseWriter, r *http.Req
 }
 
 func (c *developerController) handleVerifyKey(w http.ResponseWriter, r *http.Request) {
+	if c.h.internalToken != "" || c.h.profile == domain.ProfileProduction {
+		if !c.h.hasValidInternalToken(r) {
+			c.h.logger.Warn("unauthorized internal key verification attempt")
+			writeJSONError(w, http.StatusForbidden, "forbidden internal endpoint")
+			return
+		}
+	}
 	var req struct {
 		APIKey            string `json:"apiKey"`
 		ClientIP          string `json:"clientIp"`
@@ -368,7 +384,11 @@ func (c *developerController) handleVerifyKey(w http.ResponseWriter, r *http.Req
 		return
 	}
 	now := c.h.clock.Now().UTC()
-	fp := c.extractRequestFingerprint(r, req.ClientIP, req.UserAgent, req.AcceptLanguage, req.DeviceFingerprint, req.ClientHash)
+	trustedIP := ""
+	if c.h.internalToken == "" || c.h.hasValidInternalToken(r) {
+		trustedIP = req.ClientIP
+	}
+	fp := c.extractRequestFingerprint(r, trustedIP, req.UserAgent, req.AcceptLanguage, req.DeviceFingerprint, req.ClientHash)
 	if c.rejectIfAbuseBanned(w, r, fp) {
 		return
 	}
@@ -382,7 +402,7 @@ func (c *developerController) handleVerifyKey(w http.ResponseWriter, r *http.Req
 		return
 	}
 	if cooldownActive, waitSec := c.h.service.IsDeveloperCooldownActive(r.Context(), key.DeveloperID); cooldownActive {
-		c.writeRetryLater(w, "acceso en pausa temporal (Strike 1) por actividad anómala", waitSec, 1)
+		c.writeRetryLater(w, "acceso en pausa temporal tras primer aviso por actividad anómala", waitSec, 1)
 		return
 	}
 	if signal, reason, triggered := c.abuse.ObserveKeyRequest(key.ID, fp.IPHash, fp.UALangHash, now); triggered {
@@ -497,7 +517,7 @@ func (c *developerController) applyAccountAbuseStrike(
 	}
 	if strikeLevel >= 2 {
 		payload := map[string]any{
-			"error":       "cuenta suspendida e IP bloqueadas por reincidencia de abuso (Strike 2)",
+			"error":       "cuenta suspendida e IPs bloqueadas por reincidencia de abuso",
 			"code":        "account_suspended",
 			"strikeCount": 2,
 			"reason":      reason,
@@ -558,7 +578,7 @@ func (c *developerController) writeDomainError(w http.ResponseWriter, err error)
 	case errors.Is(err, domain.ErrDisposableEmail):
 		writeJSONError(w, http.StatusBadRequest, "no se admiten correos temporales o descartables; usá una dirección permanente")
 	case errors.Is(err, domain.ErrInvalidDevInput):
-		writeJSONError(w, http.StatusBadRequest, "datos inválidos: revisá email válido, nombre (2-80), organización/proyecto (2-100), motivo de uso (15-240), términos y contraseña fuerte de 12+ caracteres")
+		writeJSONError(w, http.StatusBadRequest, "datos inválidos: revisá email válido, nombre de 2 a 80 caracteres, organización de 2 a 100, motivo de uso de 15 a 240, aceptación de términos y contraseña fuerte de al menos 12 caracteres")
 	case errors.Is(err, domain.ErrEmailAlreadyExists):
 		writeJSONError(w, http.StatusConflict, "developer email already registered")
 	case errors.Is(err, domain.ErrKeyLimitReached):

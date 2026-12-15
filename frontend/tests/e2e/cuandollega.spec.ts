@@ -398,7 +398,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await expect(page.getByText(/En camino/).first()).toBeVisible();
     await expect(page.getByText("+6m atraso")).toBeVisible();
 
-    await page.getByRole("link", { name: "Avisos (1 sin leer)" }).click();
+    await page.getByRole("link", { name: "Avisos: 1 sin leer" }).click();
     await expect(page).toHaveURL(/\/alerts$/);
     await expect(page.getByText("Salidas desde")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Accidente en Ruta Nacional 168" })).toBeVisible();
@@ -473,16 +473,16 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
 
     await modeSwitchGroup.getByRole("button", { name: "Directo" }).click();
     await expect(modeSwitchGroup.getByRole("button", { name: "Directo" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText("Unidades en ruta (2)")).toBeVisible();
+    await expect(page.getByText("Unidades en ruta: 2")).toBeVisible();
     await expect.poll(() => page.locator(".leaflet-overlay-pane path").count()).toBe(2);
 
     await modeSwitchGroup.getByRole("button", { name: "Recorrido" }).click();
     await expect(modeSwitchGroup.getByRole("button", { name: "Recorrido" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText("Unidades en ruta (1)")).toBeVisible();
+    await expect(page.getByText("Unidades en ruta: 1")).toBeVisible();
     await expect(page.getByLabel("Detalle de la unidad seleccionada")).toContainText("21 km/h");
 
     await modeSwitchGroup.getByRole("button", { name: "Todos" }).click();
-    await expect(page.getByText("Unidades en ruta (3)")).toBeVisible();
+    await expect(page.getByText("Unidades en ruta: 3")).toBeVisible();
 
     await page.getByRole("button", { name: "Filtrar por empresa" }).click();
     await expect(page.getByRole("heading", { name: "Filtrar por empresa" })).toBeVisible();
@@ -490,12 +490,12 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.getByRole("button", { name: "Etacer", exact: true }).click();
     await page.getByRole("button", { name: "Aplicar filtros" }).click();
     await expect(page.getByRole("button", { name: "Empresa: Etacer" })).toBeVisible();
-    await expect(page.getByText("Unidades en ruta (2)")).toBeVisible();
+    await expect(page.getByText("Unidades en ruta: 2")).toBeVisible();
 
     await page.getByRole("link", { name: "Horarios", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("img", { name: "Fluviales" })).not.toBeVisible();
-    await page.getByRole("button", { name: "Filtros (1 activos)" }).click();
+    await page.getByRole("button", { name: "Filtros: 1 activos" }).click();
     await page.getByRole("button", { name: "Restablecer" }).click();
     await page.getByRole("button", { name: "Aplicar filtros" }).click();
     await expect(page.getByRole("img", { name: "Fluviales" }).first()).toBeVisible();
@@ -890,7 +890,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
 
     await page.getByLabel(/Organización o proyecto/).fill("Observatorio Santa Fe");
     await page.getByLabel(/Motivo de uso/).fill("Tablero informativo en paradas urbanas");
-    await page.getByLabel(/Acepto los límites de uso gratuito/).check();
+    await page.getByLabel(/Acepto la cuota gratuita de/).check();
     await page.getByRole("button", { name: "Crear cuenta" }).click();
 
     await expect(page.getByText("Equipo Movilidad")).toBeVisible();
@@ -998,13 +998,13 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     await page.getByRole("tab", { name: "Endpoints" }).click();
     await expect(page.getByRole("columnheader", { name: "Parámetro" })).toBeVisible();
 
-    const keyInput = page.getByLabel("API Key (solo en memoria)");
+    const keyInput = page.getByLabel("API Key en memoria");
     await expect(keyInput).toBeVisible();
     await keyInput.fill(`cl_dev_${"e".repeat(64)}`);
 
-    await page.getByRole("tab", { name: /Campos \(/ }).click();
+    await page.getByRole("tab", { name: /^Campos/ }).click();
     await expect(page.getByText("etaMinutes", { exact: true }).first()).toBeVisible();
-    await page.getByRole("tab", { name: /Errores \(/ }).click();
+    await page.getByRole("tab", { name: /^Errores/ }).click();
     await expect(page.getByText("429", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("500", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("502", { exact: true }).first()).toBeVisible();

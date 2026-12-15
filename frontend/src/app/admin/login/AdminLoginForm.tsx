@@ -20,10 +20,10 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
     setErrorMsg(null);
     const nextErrors: Record<string, string> = {};
     if (username.trim().length < 3) {
-      nextErrors.username = "Ingresá tu usuario (mínimo 3 caracteres).";
+      nextErrors.username = "Ingresá tu usuario con al menos 3 caracteres.";
     }
     if (password.length < 8) {
-      nextErrors.password = "Ingresá tu contraseña (mínimo 8 caracteres).";
+      nextErrors.password = "Ingresá tu contraseña con al menos 8 caracteres.";
     }
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);

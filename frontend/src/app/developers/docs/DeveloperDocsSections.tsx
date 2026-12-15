@@ -49,11 +49,11 @@ const GPS_LIFECYCLE_ITEMS = [
   },
   {
     title: "feedMode",
-    detail: "Te indica si el corredor responde en vivo (live), mixto (mixed) o solo por grilla (schedule_only).",
+    detail: "Informa si el corredor responde en vivo, mixto o solo por grilla mediante los valores live, mixed o schedule_only.",
   },
   {
     title: "trafficLevel y demoras",
-    detail: "Informa estado del tránsito (normal, moderate o heavy), delayMinutes e isDelayed.",
+    detail: "Informa el estado del tránsito como normal, moderate o heavy junto a delayMinutes e isDelayed.",
   },
 ] as const;
 
@@ -61,7 +61,7 @@ const ABUSE_SIGNALS = [
   {
     signal: "burst_flood",
     rule: "20 o más consultas en 5 segundos con la misma clave.",
-    effect: "Pausa automática de 5 minutos (Strike 1); reincidir suspende la cuenta.",
+    effect: "Aplica una pausa automática de 5 minutos en el primer aviso y suspende la cuenta ante reincidencia.",
   },
   {
     signal: "multi_origin_sharing",
@@ -191,8 +191,12 @@ function EndpointDocCard({
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-[11px] text-[var(--cl-muted)]">
-                        {param.schema.enum ? param.schema.enum.join(", ") : param.schema.type ?? "string"}
-                        {param.schema.default === undefined ? "" : ` (def: ${String(param.schema.default)})`}
+                        <span>{param.schema.enum ? param.schema.enum.join(", ") : param.schema.type ?? "string"}</span>
+                        {param.schema.default === undefined ? null : (
+                          <span className="mt-0.5 block font-sans text-[10px] text-[var(--cl-muted)]">
+                            Por defecto: {String(param.schema.default)}
+                          </span>
+                        )}
                       </td>
                       <td className="min-w-[200px] px-3.5 py-2.5 text-[11px] leading-relaxed text-[var(--cl-muted)]">
                         {param.description}
@@ -211,11 +215,11 @@ function EndpointDocCard({
             <div role="tablist" aria-label="Detalle de respuesta" className="inline-flex gap-1 rounded-xl bg-[var(--cl-bg)] p-1">
               {(
                 [
-                  ["example", "Ejemplo 200 OK"],
-                  ["schema", `Campos (${fields.length})`],
-                  ["errors", `Errores (${errorResponses.length})`],
+                  { id: "example", label: "Ejemplo 200 OK", count: null },
+                  { id: "schema", label: "Campos", count: fields.length },
+                  { id: "errors", label: "Errores", count: errorResponses.length },
                 ] as const
-              ).map(([tabId, label]) => {
+              ).map(({ id: tabId, label, count }) => {
                 const active = responseTab === tabId;
                 return (
                   <button
@@ -224,13 +228,18 @@ function EndpointDocCard({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setResponseTab(tabId)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all duration-200 ease-out ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all duration-200 ease-out ${
                       active
                         ? "bg-[var(--cl-surface)] text-[var(--cl-text)] shadow-xs"
                         : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
                     }`}
                   >
-                    {label}
+                    <span>{label}</span>
+                    {count !== null ? (
+                      <span className="rounded bg-[var(--cl-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--cl-text)]">
+                        {count}
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -399,7 +408,7 @@ export function DeveloperDocsSections({
             </span>
           </div>
           <p className="text-xs leading-relaxed text-[var(--cl-muted)]">
-            Todos los endpoints son solo lectura (GET), admiten CORS abierto y no usan cookies. Enviá tu clave en uno de
+            Todos los endpoints son de solo lectura vía GET, admiten CORS abierto y no usan cookies. Enviá tu clave en uno de
             estos headers:
           </p>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -491,7 +500,7 @@ export function DeveloperDocsSections({
               Cuota gratuita y protección automática
             </h2>
             <p className="text-xs leading-relaxed text-[var(--cl-muted)]">
-              El límite gratuito es de {rateLimitPerMin} solicitudes por minuto. Si detectamos abuso sostenido, aplicamos primero una pausa de 5 minutos (HTTP 429) y, ante reincidencia, suspendemos la clave (HTTP 403).
+              El límite gratuito es de {rateLimitPerMin} solicitudes por minuto. Si detectamos abuso sostenido, aplicamos primero una pausa de 5 minutos con código HTTP 429 y, ante reincidencia, suspendemos la clave con HTTP 403.
             </p>
             <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {ABUSE_SIGNALS.map((item) => (

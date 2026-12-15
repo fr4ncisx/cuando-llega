@@ -176,8 +176,8 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
         label: "Mayúscula y minúscula",
         met: /[A-ZÁÉÍÓÚÑ]/.test(password) && /[a-záéíóúñ]/.test(password),
       },
-      { id: "digit", label: "Al menos un número (0–9)", met: /\d/.test(password) },
-      { id: "sym", label: "Un símbolo (! @ # $ %)", met: /[^A-Za-z0-9\s]/.test(password) },
+      { id: "digit", label: "Al menos un número del 0 al 9", met: /\d/.test(password) },
+      { id: "sym", label: "Un símbolo como ! @ # $ %", met: /[^A-Za-z0-9\s]/.test(password) },
       {
         id: "match",
         label: "Las contraseñas coinciden",
@@ -262,7 +262,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
   const validateRegisterStepOne = (): Record<string, string> => {
     const nextErrors: Record<string, string> = {};
     if (displayName.trim().length < 2) {
-      nextErrors.displayName = "Ingresá tu nombre o equipo (mínimo 2 caracteres).";
+      nextErrors.displayName = "Ingresá tu nombre o equipo con al menos 2 caracteres.";
     }
     if (!email.trim()) {
       nextErrors.email = "Ingresá tu dirección de correo electrónico.";
@@ -318,7 +318,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
     if (authTab === "register") {
       Object.assign(nextErrors, validateRegisterStepOne());
       if (organization.trim().length < 2) {
-        nextErrors.organization = "Indicá tu organización o proyecto (mínimo 2 caracteres).";
+        nextErrors.organization = "Indicá tu organización o proyecto con al menos 2 caracteres.";
       }
       if (intendedUse.trim().length < 15) {
         nextErrors.intendedUse = "Describí el motivo de uso con al menos 15 caracteres.";
@@ -419,7 +419,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
     if (newKeyName.trim().length < 2) {
       setFieldErrors((prev) => ({
         ...prev,
-        newKeyName: "Ingresá un nombre para la API key (mínimo 2 caracteres).",
+        newKeyName: "Ingresá un nombre para la API key con al menos 2 caracteres.",
       }));
       document.getElementById("new-api-key-name")?.focus();
       return;
@@ -787,7 +787,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                 >
                   <div className="flex items-center gap-2 text-xs font-bold text-[var(--cl-accent)]">
                     <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
-                    <span>Guardá tu nueva API Key ahora (no vuelve a mostrarse)</span>
+                    <span>Guardá tu nueva API Key ahora; no vuelve a mostrarse</span>
                   </div>
                   <code className="break-all rounded-lg border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] p-2.5 font-mono text-xs text-[var(--cl-text)]">
                     {createdPlaintext}
@@ -1326,8 +1326,8 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                       className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--cl-accent)]"
                     />
                     <span className="leading-relaxed">
-                      Acepto los límites de uso gratuito ({rateLimitPerMin} req/min, máximo {maxActiveKeys}{" "}
-                      {maxActiveKeys === 1 ? "API key activa" : "API keys activas"}) y no redistribuir tráfico automatizado.
+                      Acepto la cuota gratuita de {rateLimitPerMin} req/min con hasta {maxActiveKeys}{" "}
+                      {maxActiveKeys === 1 ? "API key activa" : "API keys activas"} y no redistribuir tráfico automatizado.
                       <RequiredMark />
                     </span>
                   </label>
