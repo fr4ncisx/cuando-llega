@@ -1,71 +1,212 @@
+<div align="center">
+
 # CuandoLlega
 
-[English](README.md) | [Español](README.es.md)
+**Plataforma de arribos en tiempo real, avisos de corredor y telemetría**
 
-Plataforma full-stack de arribos y telemetría construida con dos microservicios en Go, PostgreSQL y un frontend en Next.js orquestados con Bun y Docker Compose.
+Plataforma full-stack que combina dos microservicios en Go, PostgreSQL y un frontend en Next.js App Router orquestados con Bun y Docker Compose.
 
-## Arquitectura
+[![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-19-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Bun](https://img.shields.io/badge/Bun-runtime-FBF0DF?style=flat-square&logo=bun&logoColor=black)](https://bun.sh/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
-- **`backend/transit`**: Microservicio en Go para snapshots de arribos, ingesta de operadores y endpoints de salud.
-- **`backend/telemetry-auth`**: Microservicio en Go para procesamiento por lotes de telemetría opt-in y autenticación administrativa sin estado.
-- **`frontend`**: Aplicación Next.js App Router con rutas BFF de mismo origen.
-- **`infra` / `compose.yaml`**: Base de datos PostgreSQL con esquemas aislados y orquestación multietapa en contenedores.
-- **`scripts`**: Scripts de orquestación en Bun para validación de entorno, chequeos estáticos y arranque en desarrollo/producción.
+[**English**](README.md) · [**Inicio rápido**](#inicio-rápido) · [**Uso**](#uso) · [**Integración en producción**](#integración-en-producción) · [**Solución de problemas**](#solución-de-problemas)
 
-## Requisitos previos
+</div>
 
-- [Bun](https://bun.sh/)
-- [Go](https://go.dev/)
-- [Docker](https://www.docker.com/) con Docker Compose
+---
 
 ## Inicio rápido
 
-1. Copiar la plantilla de entorno y configurar los valores locales:
+Cuatro pasos: copiar la plantilla de entorno, instalar dependencias, verificar chequeos estáticos y levantar el stack de desarrollo.
+
+**1. Copiar la plantilla de entorno**
 
 ```bash
+# macOS / Linux
 cp .env.example .env
+
+# Windows PowerShell
+Copy-Item .env.example .env
 ```
 
-2. Instalar dependencias del workspace:
+**2. Instalar dependencias**
 
 ```bash
 bun install
 ```
 
-3. Ejecutar validaciones estáticas, linter, chequeo de tipos y configuración de Compose:
+**3. Verificar chequeos y esquemas**
 
 ```bash
 bun run check
 ```
 
-4. Levantar el stack:
+**4. Levantar el stack**
 
-- **Desarrollo** (PostgreSQL en Docker, servicios nativos con recarga en caliente):
+<details open>
+<summary><b>Modo desarrollo</b> — PostgreSQL en Docker con recarga en caliente nativa</summary>
 
 ```bash
 bun run dev
 ```
 
-- **Producción** (stack completo en Docker Compose multietapa con healthchecks):
+</details>
+
+<details>
+<summary><b>Modo producción</b> — stack completo multietapa en Docker Compose</summary>
 
 ```bash
 bun run prod
 ```
 
-- **Detener contenedores**:
+</details>
 
-```bash
-bun run down
-```
+> **Nota:** Tanto `bun run dev` como `bun run prod` fallan de forma temprana si falta alguna variable declarada en `.env.example` o si es inválida para el perfil elegido.
 
-## Comandos de verificación
+---
 
-- Chequeos raíz (`oxlint`, `tsc`, `go vet`, configuración Compose, sincronía de versiones y entorno): `bun run check`
-- Tests de backend (en `backend/transit` y `backend/telemetry-auth`): `go test -race ./...`
-- Tests de frontend (en `frontend`): `bun run test`
+## Tabla de contenidos
 
-## Flujo de trabajo Git
+- [Inicio rápido](#inicio-rápido)
+- [Características](#características)
+- [Componentes](#componentes)
+- [Instalación](#instalación)
+  - [Requisitos previos](#requisitos-previos)
+  - [Variables de entorno](#variables-de-entorno)
+- [Uso](#uso)
+  - [Ejecución del stack](#ejecución-del-stack)
+  - [Comandos de verificación](#comandos-de-verificación)
+- [Integración en producción](#integración-en-producción)
+  - [Feeds reales de operadores](#feeds-reales-de-operadores)
+  - [Seguridad y Turnstile](#seguridad-y-turnstile)
+- [Solución de problemas](#solución-de-problemas)
+- [Contribuciones](#contribuciones)
 
-- Todo el desarrollo activo se integra en la rama `develop`.
-- Cada funcionalidad o corrección se desarrolla en una rama dedicada siguiendo Git Flow (`feat/*`, `fix/*`).
-- Todos los commits siguen estrictamente [Conventional Commits](https://www.conventionalcommits.org/).
+---
+
+## Características
+
+| | |
+|---|---|
+| **Snapshots sin bloqueos** | `transit` responde arribos desde snapshots atómicos en memoria con coalescencia `singleflight`. |
+| **Telemetría opt-in por lotes** | `telemetry-auth` agrupa eventos en un canal acotado y persiste lotes mediante `pgxpool`. |
+| **Proxy BFF de mismo origen** | Las rutas de Next.js App Router proxian el backend sin exponer URLs internas ni tokens. |
+| **Esquemas aislados** | Una instancia de PostgreSQL separa los esquemas `transit` y `telemetry_auth`. |
+| **Orquestación fail-fast** | `scripts/deploy.ts` valida `.env`, linter, tipos, compilación y salud `/health` antes de iniciar. |
+| **Portal API para desarrolladores** | Gestión de API keys, desafíos proof-of-work y endpoints `/api/v1/*` con cuota de uso. |
+
+---
+
+## Componentes
+
+1. **Servicio Transit** (`backend/transit`) — Microservicio Go para arribos, avisos del corredor, ingesta GPS y `/v1/health`.
+2. **Servicio Telemetry y Auth** (`backend/telemetry-auth`) — Microservicio Go para telemetría opt-in, API keys y autenticación administrativa JWT+OTP.
+3. **Aplicación Frontend** (`frontend`) — App Next.js App Router para pasajeros, portal de desarrolladores y rutas BFF.
+4. **Base de datos y Compose** (`infra/postgres`, `compose.yaml`) — Scripts iniciales de PostgreSQL y contenedores Docker multietapa endurecidos.
+5. **Scripts del workspace** (`scripts`) — Scripts en Bun para validación de entorno, chequeos estáticos y arranque orquestado.
+
+---
+
+## Instalación
+
+### Requisitos previos
+
+- **Bun** 1.3 o superior para scripts del workspace, dependencias y orquestación.
+- **Go** 1.26 o superior para compilar y testear los microservicios backend.
+- **Docker** con Docker Compose para PostgreSQL y contenedores multietapa de producción.
+
+### Variables de entorno
+
+Configurá estas variables en `.env` tomando como base `.env.example`.
+
+| Variable | Valor por defecto | Descripción |
+|---|---|---|
+| `APP_ENV` | `development` | Perfil de ejecución: `development` o `production`. |
+| `CORS_ALLOWED_ORIGIN` | `http://localhost:3000` | Origen permitido para solicitudes de navegador. |
+| `POSTGRES_DB` | `cuandollega` | Nombre de la base de datos PostgreSQL. |
+| `POSTGRES_USER` | `cuandollega` | Usuario de conexión a PostgreSQL. |
+| `POSTGRES_PASSWORD` | `dev-only-change-me` | Contraseña de PostgreSQL; reemplazar antes de producción. |
+| `POSTGRES_HOST_PORT` | `5433` | Puerto del host mapeado a PostgreSQL. |
+| `DATABASE_URL` | `postgres://...` | Cadena de conexión completa usada por ambos servicios Go. |
+| `TRANSIT_PORT` | `8081` | Puerto HTTP de escucha para `transit`. |
+| `TRANSIT_SERVICE_URL` | `http://localhost:8081` | URL interna usada por el BFF para consultar `transit`. |
+| `GPS_STALE_TTL_SECONDS` | `90` | Ventana de expiración en segundos para posiciones GPS activas. |
+| `CARRIER_DATA_MODE` | `simulator` | Modo de ingesta: `simulator`, `live` o `schedule_only`. |
+| `CARRIER_HTTP_TIMEOUT_MS` | `2500` | Timeout en milisegundos para consultas HTTP salientes a operadores. |
+| `TELEMETRY_AUTH_PORT` | `8082` | Puerto HTTP de escucha para `telemetry-auth`. |
+| `TELEMETRY_AUTH_SERVICE_URL` | `http://localhost:8082` | URL interna usada por el BFF para consultar `telemetry-auth`. |
+| `JWT_SIGNING_KEY` | `dev-only-...` | Clave secreta de al menos 32 bytes para firmar JWT administrativos. |
+| `OTP_ENCRYPTION_KEY` | `dev-only-...` | Clave secreta de al menos 32 bytes para cifrado AES de secretos OTP. |
+| `TURNSTILE_SECRET_KEY` | `dev-only-...` | Clave secreta de Cloudflare Turnstile del lado servidor. |
+| `FRONTEND_PORT` | `3000` | Puerto HTTP de escucha para Next.js. |
+| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` | URL pública base de la aplicación web. |
+| `NEXT_PUBLIC_TURNSTILE_SITE_ID` | vacío | Site key pública de Cloudflare Turnstile para formularios en producción. |
+
+---
+
+## Uso
+
+### Ejecución del stack
+
+1. Ejecutá `bun run dev` para iniciar PostgreSQL en Docker junto con `transit` en el puerto `8081`, `telemetry-auth` en `8082` y `frontend` en `3000`.
+2. Abrí `http://localhost:3000` en tu navegador para consultar arribos, mapa del corredor y avisos.
+3. Abrí `http://localhost:3000/developers` para generar API keys y probar `/api/v1/arrivals`, `/api/v1/alerts` y `/api/v1/corridor`.
+4. Ejecutá `bun run down` al finalizar para detener y eliminar contenedores y volúmenes Docker.
+
+### Comandos de verificación
+
+| Verificación | Comando | Alcance |
+|---|---|---|
+| Suite estática | `bun run check` | `oxlint --deny-warnings`, `tsc --noEmit`, `go vet`, Compose y sincronía |
+| Tests transit | `go test ./...` | En `backend/transit`; sumar `-race` en Linux/macOS con CGO |
+| Tests telemetry | `go test ./...` | En `backend/telemetry-auth`; usa PostgreSQL real vía Testcontainers |
+| Tests frontend | `bun run test` | En `frontend` con Vitest, Testing Library y MSW |
+| Suite end-to-end | `bunx playwright test` | En `frontend` para navegador, contraste y regresión visual |
+
+---
+
+## Integración en producción
+
+### Feeds reales de operadores
+
+> **Advertencia:** `CARRIER_DATA_MODE=simulator` está bloqueado en producción. Configurá `CARRIER_DATA_MODE=live` para feeds reales o `schedule_only` para horarios estáticos.
+
+1. Configurá `CARRIER_DATA_MODE=live` en `.env` y cargá los endpoints pull (`ETACER_PULL_URL`, `ETACER_API_KEY`, `FLUVIALES_PULL_URL`, `FLUVIALES_API_KEY`) si consultás APIs externas.
+2. Configurá `ETACER_WEBHOOK_SECRET` y `FLUVIALES_WEBHOOK_SECRET` cuando los operadores envíen telemetría push directo a `transit`.
+3. Enviá payloads firmados a `POST /v1/ingest/telemetry`, `POST /v1/ingest/telemetry/batch` y avisos operativos a `POST /v1/ingest/alerts`.
+
+### Seguridad y Turnstile
+
+1. Configurá `APP_ENV=production` y actualizá `CORS_ALLOWED_ORIGIN` y `NEXT_PUBLIC_APP_URL` a tu dominio HTTPS.
+2. Generá secretos únicos de 32+ bytes para `POSTGRES_PASSWORD`, `JWT_SIGNING_KEY` y `OTP_ENCRYPTION_KEY`.
+3. Cargá credenciales reales de Cloudflare Turnstile en `TURNSTILE_SECRET_KEY` y `NEXT_PUBLIC_TURNSTILE_SITE_ID`.
+4. Ejecutá `bun run prod` para construir las imágenes multietapa y esperar `/health` en los cuatro contenedores.
+
+---
+
+## Solución de problemas
+
+| Problema | Solución |
+|---|---|
+| `bun run prod` falla por validación de `.env` | Reemplazá las claves `dev-only`, definí `APP_ENV=production` y quitá `CARRIER_DATA_MODE=simulator`. |
+| `go test -race ./...` falla en Windows | Habilitá CGO con un compilador C instalado o ejecutá `go test ./...` localmente. |
+| El puerto `5433` o `3000` está ocupado | Detené el proceso en conflicto o cambiá `POSTGRES_HOST_PORT` y `FRONTEND_PORT` en `.env`. |
+| Docker Compose falla al esperar salud | Ejecutá `bun run down`, verificá que Docker Desktop esté activo y reintentá `bun run dev` o `bun run prod`. |
+
+---
+
+## Contribuciones
+
+Abrí un issue o pull request hacia `develop` usando Conventional Commits.
+
+---
+
+<div align="center">
+
+**Dejá una estrella en el repositorio si esta arquitectura te resulta útil.**
+
+</div>
