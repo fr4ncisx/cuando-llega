@@ -369,7 +369,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
 
     await page.getByRole("button", { name: "Cambiar a modo oscuro" }).click();
     const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(darkBg).toBe("rgb(11, 17, 32)");
+    expect(darkBg).toBe("rgb(0, 0, 0)");
 
     const darkAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(darkAxe.violations).toEqual([]);
@@ -909,7 +909,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
         pasteCanceled: !emailInput.dispatchEvent(pasteEv),
       };
     });
-    expect(clipboardBlocked).toEqual({ copyCanceled: true, cutCanceled: true, pasteCanceled: true });
+    expect(clipboardBlocked).toEqual({ copyCanceled: false, cutCanceled: false, pasteCanceled: false });
     await expect(page.getByText(/no se puede copiar|no se puede pegar/i)).toHaveCount(0);
 
     const guestAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
@@ -980,6 +980,7 @@ test.describe("CuandoLlega Mobile-Only Visual & E2E Strict Gate", () => {
     expect(authAxe.violations).toEqual([]);
 
     await page.getByRole("button", { name: "Revocar Panel Ciudad" }).click();
+    await page.getByRole("button", { name: "Confirmar revocación de Panel Ciudad" }).click();
     await expect(page.getByText(/Revocada/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Generar nueva API Key" })).toBeEnabled();
 

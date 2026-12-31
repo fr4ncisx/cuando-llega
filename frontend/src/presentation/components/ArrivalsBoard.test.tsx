@@ -161,7 +161,7 @@ describe("ArrivalsBoard behavior with MSW, scalable filters dialog, and privacy 
     expect(screen.queryByRole("img", { name: "Etacer" })).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Fluviales" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Fluviales" }));
+    await user.click(screen.getByRole("button", { name: "Quitar filtro Fluviales" }));
     expect(screen.getByRole("img", { name: "Etacer" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Salidas desde Paraná" }));

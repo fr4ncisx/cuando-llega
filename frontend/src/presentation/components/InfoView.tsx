@@ -134,7 +134,7 @@ export function InfoView({
             ["general", "General"],
             ["privacy", "Privacidad"],
           ] as const
-        ).map(([id, label]) => {
+        ).map(([id, label], idx, arr) => {
           const selected = section === id;
           return (
             <button
@@ -142,9 +142,23 @@ export function InfoView({
               id={`info-tab-${id}`}
               type="button"
               role="tab"
+              tabIndex={selected ? 0 : -1}
               aria-selected={selected}
               aria-controls={`info-panel-${id}`}
               onClick={() => setSection(id)}
+              onKeyDown={(event) => {
+                let nextIdx = idx;
+                if (event.key === "ArrowRight") nextIdx = (idx + 1) % arr.length;
+                else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + arr.length) % arr.length;
+                else if (event.key === "Home") nextIdx = 0;
+                else if (event.key === "End") nextIdx = arr.length - 1;
+                else return;
+                event.preventDefault();
+                const nextId = arr[nextIdx]?.[0];
+                if (!nextId) return;
+                setSection(nextId);
+                document.getElementById(`info-tab-${nextId}`)?.focus();
+              }}
               className={`relative min-h-[44px] rounded-xl px-3 text-xs font-bold ${
                 selected
                   ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
@@ -231,7 +245,7 @@ export function InfoView({
               <div className="flex flex-col gap-0.5">
                 <span className="text-sm font-semibold text-[var(--cl-text)]">Portal API para desarrolladores</span>
                 <span className="text-xs leading-relaxed text-[var(--cl-muted)]">
-                  Subdominio exclusivo desktop con claves API y documentación OpenAPI
+                  Documentación y acceso técnico para integrar horarios
                 </span>
               </div>
               <Code2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--cl-muted)]" />

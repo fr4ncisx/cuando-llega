@@ -71,10 +71,16 @@ interface InterpolatedMarkerState {
   startedAtMs: number;
 }
 
+function readCssToken(name: string, fallback: string): string {
+  if (typeof window === "undefined") return fallback;
+  const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return val || fallback;
+}
+
 function routeStrokeColor(carrier: string): string {
-  if (carrier === "etacer") return "#DC2626";
-  if (carrier === "fluviales") return "#0284C7";
-  return "#52525B";
+  if (carrier === "etacer") return readCssToken("--cl-carrier-etacer", "currentColor");
+  if (carrier === "fluviales") return readCssToken("--cl-carrier-fluviales", "currentColor");
+  return readCssToken("--cl-carrier-default", "currentColor");
 }
 
 function buildRouteSignature(route: CorridorRoute): string {
@@ -295,14 +301,14 @@ export function CorridorMap({
       keyboard: false,
       interactive: false,
     }).addTo(group);
-    syncMarkerAccessibility(sfMarker, "Terminal de Ómnibus Santa Fe");
+    syncMarkerAccessibility(sfMarker, "Terminal de Ómnibus Santa Fe", false);
     const paMarker = L.marker([terminals.parana[0], terminals.parana[1]], {
       icon: buildTerminalIcon("Terminal Paraná", origin === "parana"),
       title: "Terminal de Ómnibus Paraná",
       keyboard: false,
       interactive: false,
     }).addTo(group);
-    syncMarkerAccessibility(paMarker, "Terminal de Ómnibus Paraná");
+    syncMarkerAccessibility(paMarker, "Terminal de Ómnibus Paraná", false);
   }, [origin, terminals]);
 
   useEffect(() => {
@@ -340,7 +346,7 @@ export function CorridorMap({
     if (primaryRoute && primaryRoute.path.length >= 2) {
       const latLngs = primaryRoute.path.map(([lat, lng]) => [lat, lng] as L.LatLngExpression);
       L.polyline(latLngs, {
-        color: "#0A0A0A",
+        color: readCssToken("--cl-route-casing", "currentColor"),
         weight: 7,
         opacity: 0.55,
         interactive: false,
@@ -636,9 +642,9 @@ export function CorridorMap({
           exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.16 }}
           aria-label="Detalle de la unidad seleccionada"
-          className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border-2 border-[var(--cl-accent)] bg-[var(--cl-surface)] px-3.5 py-2.5"
+          className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border-2 border-[var(--cl-accent)] bg-[var(--cl-surface)] px-4 py-3"
         >
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <img
                 src={resolveCarrierMarkUrl(activeVehicle.carrier, carriers)}
@@ -667,7 +673,7 @@ export function CorridorMap({
                   {hasMinutes ? (
                     <>
                       <span className="sr-only">Demorado</span>
-                      <span>+{activeVehicle.delayMinutes}m atraso</span>
+                      <span className="font-tabular">+{activeVehicle.delayMinutes}m atraso</span>
                     </>
                   ) : (
                     <span>Demorado</span>
@@ -676,7 +682,7 @@ export function CorridorMap({
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2.5 text-xs text-[var(--cl-muted)]">
-              <span className="inline-flex items-center gap-1 font-semibold text-[var(--cl-text)]">
+              <span className="font-tabular inline-flex items-center gap-1 font-semibold text-[var(--cl-text)]">
                 <Gauge aria-hidden="true" className="h-3.5 w-3.5 text-[var(--cl-accent)]" />
                 <span>{speedLabel}</span>
               </span>
@@ -734,20 +740,22 @@ export function CorridorMap({
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-x-clip">
       <div className="flex shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
-          <h2 className="text-xs font-semibold text-[var(--cl-muted)]">
+          <h2 className="font-tabular text-xs font-semibold text-[var(--cl-muted)]">
             Unidades en ruta: {liveVehicles.length}
           </h2>
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--cl-live)]">
-            <Radio aria-hidden="true" className="h-3 w-3 shrink-0" />
-            <span>En vivo</span>
-          </span>
+          {!isUnavailable && liveVehicles.length > 0 ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--cl-live)]">
+              <Radio aria-hidden="true" className="h-3 w-3 shrink-0" />
+              <span>En vivo</span>
+            </span>
+          ) : null}
         </div>
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
         <section
           aria-label="Alternar tipo de recorrido en mapa"
-          className="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-[var(--cl-surface)] p-1"
+          className="grid flex-1 grid-cols-3 gap-1 rounded-xl border border-[var(--cl-border)]/35 bg-[var(--cl-surface)] p-1"
         >
           {(
             [
@@ -806,14 +814,17 @@ export function CorridorMap({
       <div className="cl-leaflet-host relative min-h-50 flex-1 overflow-hidden rounded-2xl border border-[var(--cl-border)]/60 bg-[var(--cl-surface)]">
         <div
           ref={containerRef}
+          role="region"
           className="h-full w-full"
           aria-label="Mapa en tiempo real del corredor Santa Fe y Paraná"
         />
       </div>
 
-      <AnimatePresence mode="wait" initial={false}>
-        {renderSelectionBanner()}
-      </AnimatePresence>
+      <div aria-live="polite" className="shrink-0">
+        <AnimatePresence mode="wait" initial={false}>
+          {renderSelectionBanner()}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

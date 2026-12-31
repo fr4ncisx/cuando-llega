@@ -160,7 +160,7 @@ function DelayedBadge({ item }: { item: ArrivalItem }) {
       {hasMinutes ? (
         <>
           <span className="sr-only">Demorado</span>
-          <span>+{item.delayMinutes}m atraso</span>
+          <span className="font-tabular">+{item.delayMinutes}m atraso</span>
         </>
       ) : (
         <span>Demorado</span>
@@ -664,6 +664,7 @@ export function ArrivalsBoard({
                         <m.button
                           type="button"
                           whileTap={{ scale: 0.95 }}
+                          aria-label={`Quitar filtro ${carrierFilterLabel}`}
                           onClick={() => applyFilters("all", modeFilter)}
                           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-3 text-xs font-semibold text-[var(--cl-text)]"
                         >
@@ -675,6 +676,7 @@ export function ArrivalsBoard({
                         <m.button
                           type="button"
                           whileTap={{ scale: 0.95 }}
+                          aria-label={`Quitar filtro ${modeFilterLabel}`}
                           onClick={() => applyFilters(carrierFilter, "all")}
                           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] px-3 text-xs font-semibold text-[var(--cl-text)]"
                         >
@@ -837,7 +839,7 @@ export function ArrivalsBoard({
                         <h3 className="shrink-0 text-xs font-semibold text-[var(--cl-muted)]">Siguientes salidas</h3>
                         <ul
                           aria-label="Siguientes servicios"
-                          className="divide-y divide-[var(--cl-accent)]/15 rounded-2xl border border-[var(--cl-accent)]/25 bg-[var(--cl-surface)]/95"
+                          className="min-h-0 flex-1 divide-y divide-[var(--cl-accent)]/15 overflow-y-auto rounded-2xl border border-[var(--cl-accent)]/25 bg-[var(--cl-surface)]"
                         >
                           {upcomingItems.map((item) => (
                             <li key={item.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">

@@ -29,8 +29,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const headerStore = await headers();
   const rawHost = headerStore.get("x-forwarded-host") || headerStore.get("host");
   const nonce = headerStore.get("x-nonce") ?? undefined;
-  const isDevelopersSurface =
-    headerStore.get("x-cl-surface") === "developers" || isDevelopersHost(rawHost);
+  const surfaceHeader = headerStore.get("x-cl-surface");
+  const isDevelopersSurface = surfaceHeader === "developers" || isDevelopersHost(rawHost);
+  const isAdminSurface = surfaceHeader === "admin";
+  const shellClassName = isDevelopersSurface
+    ? "cl-ambient-shell min-h-dvh w-full text-[var(--cl-text)]"
+    : isAdminSurface
+      ? "cl-ambient-shell mx-auto flex min-h-dvh w-full max-w-4xl flex-col text-[var(--cl-text)]"
+      : "cl-ambient-shell mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-x-clip overflow-y-clip min-[480px]:border-x border-[color:var(--cl-accent)]/25";
 
   return (
     <html lang="es" className={plusJakarta.variable} suppressHydrationWarning>
@@ -39,13 +45,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: FOUC_GUARD_SCRIPT }} />
       </head>
       <body className="antialiased">
-        <div
-          className={
-            isDevelopersSurface
-              ? "cl-ambient-shell min-h-dvh w-full text-[var(--cl-text)]"
-              : "cl-ambient-shell mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-x-clip overflow-y-clip border-x border-[color:var(--cl-accent)]/25"
-          }
-        >
+        <div className={shellClassName}>
           <MotionProvider>{children}</MotionProvider>
         </div>
       </body>

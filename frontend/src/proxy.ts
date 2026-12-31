@@ -91,6 +91,9 @@ export function proxy(req: NextRequest) {
   }
 
   const requestHeaders = new Headers(req.headers);
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    requestHeaders.set("x-cl-surface", "admin");
+  }
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("content-security-policy", cspHeader);
   const res = NextResponse.next({ request: { headers: requestHeaders } });
