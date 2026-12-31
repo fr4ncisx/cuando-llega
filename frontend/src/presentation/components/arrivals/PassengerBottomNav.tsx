@@ -34,7 +34,7 @@ export function PassengerBottomNav({
   return (
     <nav
       aria-label="Navegación principal"
-      className="grid shrink-0 grid-cols-4 gap-1 rounded-2xl border border-[var(--cl-accent)]/25 bg-[var(--cl-surface)]/95 p-1"
+      className="grid shrink-0 grid-cols-4 gap-1 rounded-2xl border border-[var(--cl-accent)]/25 bg-[var(--cl-surface)] p-1"
     >
       {tabs.map((tab) => {
         const isCurrent = activeTab === tab.id;

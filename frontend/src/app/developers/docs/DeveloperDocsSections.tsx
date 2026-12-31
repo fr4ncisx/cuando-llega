@@ -1,6 +1,5 @@
 "use client";
 
-import { Play } from "lucide-react";
 import * as m from "motion/react-m";
 import { useMemo, useState } from "react";
 import spec from "./openapi.public.json";
@@ -104,14 +103,8 @@ type EndpointResponseTab = "example" | "schema" | "errors";
 
 function EndpointDocCard({
   endpoint,
-  isSelected,
-  showConsoleAction,
-  onSelectForConsole,
 }: Readonly<{
   endpoint: EndpointView;
-  isSelected: boolean;
-  showConsoleAction: boolean;
-  onSelectForConsole: (slug: string) => void;
 }>) {
   const [responseTab, setResponseTab] = useState<EndpointResponseTab>("example");
   const okSchema = endpoint.operation.responses["200"]?.content?.["application/json"]?.schema;
@@ -140,17 +133,6 @@ function EndpointDocCard({
             <p className="truncate text-xs text-[var(--cl-muted)]">{endpoint.operation.summary}</p>
           </div>
         </div>
-
-        {showConsoleAction && !isSelected ? (
-          <button
-            type="button"
-            onClick={() => onSelectForConsole(endpoint.slug)}
-            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-[var(--cl-border)] bg-[var(--cl-bg)] px-3 text-xs font-semibold text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
-          >
-            <Play aria-hidden="true" className="h-3.5 w-3.5" />
-            <span>Probar en consola</span>
-          </button>
-        ) : null}
       </div>
 
       <div className="flex min-w-0 flex-col gap-5 p-5">
@@ -167,6 +149,7 @@ function EndpointDocCard({
           ) : (
             <div
               tabIndex={0}
+              data-cl-scrollbar="thin"
               aria-label={`Parámetros de ${endpoint.path}`}
               className="overflow-x-auto rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]"
             >
@@ -224,16 +207,32 @@ function EndpointDocCard({
                   { id: "schema", label: "Campos", count: fields.length },
                   { id: "errors", label: "Errores", count: errorResponses.length },
                 ] as const
-              ).map(({ id: tabId, label, count }) => {
+              ).map(({ id: tabId, label, count }, idx, arr) => {
                 const active = responseTab === tabId;
                 return (
                   <button
                     key={tabId}
+                    id={`resp-tab-${endpoint.slug}-${tabId}`}
                     type="button"
                     role="tab"
+                    tabIndex={active ? 0 : -1}
                     aria-selected={active}
+                    aria-controls={`resp-panel-${endpoint.slug}-${tabId}`}
                     onClick={() => setResponseTab(tabId)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all duration-200 ease-out ${
+                    onKeyDown={(event) => {
+                      let nextIdx = idx;
+                      if (event.key === "ArrowRight") nextIdx = (idx + 1) % arr.length;
+                      else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + arr.length) % arr.length;
+                      else if (event.key === "Home") nextIdx = 0;
+                      else if (event.key === "End") nextIdx = arr.length - 1;
+                      else return;
+                      event.preventDefault();
+                      const nextId = arr[nextIdx]?.id;
+                      if (!nextId) return;
+                      setResponseTab(nextId);
+                      document.getElementById(`resp-tab-${endpoint.slug}-${nextId}`)?.focus();
+                    }}
+                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all duration-200 ease-out ${
                       active
                         ? "bg-[var(--cl-surface)] text-[var(--cl-text)] shadow-xs"
                         : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
@@ -241,7 +240,7 @@ function EndpointDocCard({
                   >
                     <span>{label}</span>
                     {count !== null ? (
-                      <span className="rounded bg-[var(--cl-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--cl-text)]">
+                      <span className="font-tabular rounded bg-[var(--cl-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--cl-text)]">
                         {count}
                       </span>
                     ) : null}
@@ -252,82 +251,101 @@ function EndpointDocCard({
           </div>
 
           {responseTab === "example" ? (
-            <m.pre
-              key="resp-example"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.18 }}
-              tabIndex={0}
-              aria-label={`Ejemplo JSON de ${endpoint.path}`}
-              className={CODE_BOX}
+            <div
+              id={`resp-panel-${endpoint.slug}-example`}
+              role="tabpanel"
+              aria-labelledby={`resp-tab-${endpoint.slug}-example`}
             >
-              <code>{example}</code>
-            </m.pre>
+              <m.pre
+                key="resp-example"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.18 }}
+                tabIndex={0}
+                aria-label={`Ejemplo JSON de ${endpoint.path}`}
+                className={CODE_BOX}
+              >
+                <code>{example}</code>
+              </m.pre>
+            </div>
           ) : null}
 
           {responseTab === "schema" ? (
-            <m.ul
-              key="resp-schema"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.18 }}
-              className="flex max-h-80 flex-col divide-y divide-[var(--cl-border)]/40 overflow-y-auto rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]"
+            <div
+              id={`resp-panel-${endpoint.slug}-schema`}
+              role="tabpanel"
+              aria-labelledby={`resp-tab-${endpoint.slug}-schema`}
             >
-              {fields.map((field, idx) => (
-                <li
-                  key={`${field.name}-${idx}`}
-                  style={{ paddingLeft: `${14 + field.depth * 16}px` }}
-                  className="flex flex-col gap-0.5 py-2 pr-4 text-xs"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <code className="font-mono font-bold text-[var(--cl-text)]">{field.name}</code>
-                    <span className="font-mono text-[11px] text-[var(--cl-muted)]">{field.type}</span>
-                    {field.nullable ? (
-                      <span className="rounded bg-[var(--cl-surface)] px-1.5 py-0.5 text-[10px] text-[var(--cl-muted)]">
-                        nullable
-                      </span>
+              <m.ul
+                key="resp-schema"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.18 }}
+                data-cl-scrollbar="thin"
+                className="flex max-h-80 flex-col divide-y divide-[var(--cl-border)]/40 overflow-y-auto rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]"
+              >
+                {fields.map((field, idx) => (
+                  <li
+                    key={`${field.name}-${idx}`}
+                    style={{ paddingLeft: `${14 + field.depth * 16}px` }}
+                    className="flex flex-col gap-0.5 py-2 pr-4 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <code className="font-mono font-bold text-[var(--cl-text)]">{field.name}</code>
+                      <span className="font-mono text-[11px] text-[var(--cl-muted)]">{field.type}</span>
+                      {field.nullable ? (
+                        <span className="rounded bg-[var(--cl-surface)] px-1.5 py-0.5 text-[10px] text-[var(--cl-muted)]">
+                          puede ser nulo
+                        </span>
+                      ) : null}
+                      {field.required ? (
+                        <span className="rounded bg-[var(--cl-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--cl-accent)]">
+                          obligatorio
+                        </span>
+                      ) : null}
+                    </div>
+                    {field.description ? <p className="text-[11px] text-[var(--cl-muted)]">{field.description}</p> : null}
+                    {field.enumValues ? (
+                      <p className="font-mono text-[11px] text-[var(--cl-muted)]">
+                        Valores: {field.enumValues.join(", ")}
+                      </p>
                     ) : null}
-                    {field.required ? (
-                      <span className="rounded bg-[var(--cl-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--cl-accent)]">
-                        requerido
-                      </span>
-                    ) : null}
-                  </div>
-                  {field.description ? <p className="text-[11px] text-[var(--cl-muted)]">{field.description}</p> : null}
-                  {field.enumValues ? (
-                    <p className="font-mono text-[11px] text-[var(--cl-muted)]">
-                      Valores: {field.enumValues.join(", ")}
-                    </p>
-                  ) : null}
-                </li>
-              ))}
-            </m.ul>
+                  </li>
+                ))}
+              </m.ul>
+            </div>
           ) : null}
 
           {responseTab === "errors" ? (
-            <m.ul
-              key="resp-errors"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.18 }}
-              className="flex flex-col divide-y divide-[var(--cl-border)]/40 rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]"
+            <div
+              id={`resp-panel-${endpoint.slug}-errors`}
+              role="tabpanel"
+              aria-labelledby={`resp-tab-${endpoint.slug}-errors`}
             >
-              {errorResponses.map(([code, raw]) => {
-                const resolved = resolveResponse(doc, raw);
-                const headers = Object.keys(resolved.headers ?? {});
-                return (
-                  <li key={code} className="flex flex-col gap-0.5 px-3.5 py-2.5 text-xs">
-                    <div className="flex items-center gap-2">
-                      <code className="font-mono font-bold text-[var(--cl-text)]">{code}</code>
-                      <span className="text-[var(--cl-muted)]">{resolved.description}</span>
-                    </div>
-                    {headers.length > 0 ? (
-                      <p className="font-mono text-[11px] text-[var(--cl-muted)]">Headers: {headers.join(", ")}</p>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </m.ul>
+              <m.ul
+                key="resp-errors"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.18 }}
+                className="flex flex-col divide-y divide-[var(--cl-border)]/40 rounded-xl border border-[var(--cl-border)]/50 bg-[var(--cl-bg)]"
+              >
+                {errorResponses.map(([code, raw]) => {
+                  const resolved = resolveResponse(doc, raw);
+                  const headers = Object.keys(resolved.headers ?? {});
+                  return (
+                    <li key={code} className="flex flex-col gap-0.5 px-3.5 py-2.5 text-xs">
+                      <div className="flex items-center gap-2">
+                        <code className="font-mono font-bold text-[var(--cl-text)]">{code}</code>
+                        <span className="text-[var(--cl-muted)]">{resolved.description}</span>
+                      </div>
+                      {headers.length > 0 ? (
+                        <p className="font-mono text-[11px] text-[var(--cl-muted)]">Headers: {headers.join(", ")}</p>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </m.ul>
+            </div>
           ) : null}
         </div>
       </div>
@@ -337,16 +355,12 @@ function EndpointDocCard({
 
 export function DeveloperDocsSections({
   activeEndpointSlug,
-  onSelectEndpoint,
   rateLimitPerMin,
   activeSection = "auth",
-  showConsoleAction = false,
 }: Readonly<{
   activeEndpointSlug: string;
-  onSelectEndpoint: (slug: string) => void;
   rateLimitPerMin: number;
   activeSection?: DocsSectionId;
-  showConsoleAction?: boolean;
 }>) {
   const selectedEndpoint =
     PUBLIC_ENDPOINTS.find((ep) => ep.slug === activeEndpointSlug) ?? PUBLIC_ENDPOINTS[0];
@@ -409,9 +423,6 @@ export function DeveloperDocsSections({
           <EndpointDocCard
             key={selectedEndpoint.slug}
             endpoint={selectedEndpoint}
-            isSelected={selectedEndpoint.slug === activeEndpointSlug}
-            showConsoleAction={showConsoleAction}
-            onSelectForConsole={onSelectEndpoint}
           />
         </m.section>
       ) : null}

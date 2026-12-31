@@ -1,5 +1,6 @@
+"use client";
+
 import { RefreshCw, WifiOff } from "lucide-react";
-import Link from "next/link";
 
 export default function OfflinePage() {
   return (
@@ -13,13 +14,23 @@ export default function OfflinePage() {
           Revisá tu señal de datos o Wi-Fi y volvé a cargar para ver las próximas salidas.
         </p>
       </div>
-      <Link
+      <a
         href="/"
+        onClick={(event) => {
+          event.preventDefault();
+          if (typeof window !== "undefined") {
+            if (window.navigator.onLine) {
+              window.location.assign("/");
+            } else {
+              window.location.reload();
+            }
+          }
+        }}
         className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[var(--cl-accent)] px-5 text-sm font-bold text-[var(--cl-accent-fg)]"
       >
         <RefreshCw aria-hidden="true" className="h-4 w-4" />
         <span>Volver a intentar</span>
-      </Link>
+      </a>
     </main>
   );
 }

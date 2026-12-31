@@ -5,19 +5,19 @@
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
 
   --cl-bg-light: #F8FAFC;
-  --cl-bg-dark: #0B1120;
+  --cl-bg-dark: #000000;
   --cl-surface-light: #FFFFFF;
-  --cl-surface-dark: #131C31;
+  --cl-surface-dark: #0C0C10;
   --cl-text-light: #0F172A;
   --cl-text-dark: #F8FAFC;
   --cl-muted-light: #475569;
   --cl-muted-dark: #94A3B8;
   --cl-accent-light: #4338CA;
-  --cl-accent-dark: #818CF8;
+  --cl-accent-dark: #FBBF24;
   --cl-accent-fg-light: #FFFFFF;
-  --cl-accent-fg-dark: #0B1120;
+  --cl-accent-fg-dark: #000000;
   --cl-cyan-light: #0E7490;
-  --cl-cyan-dark: #22D3EE;
+  --cl-cyan-dark: #FDE68A;
   --cl-logo-bg-light: #18181B;
   --cl-logo-bg-dark: #F4F4F5;
   --cl-logo-fg-light: #FFFFFF;
@@ -27,9 +27,22 @@
   --cl-live-light: #047857;
   --cl-live-dark: #34D399;
   --cl-fallback-light: #B45309;
-  --cl-fallback-dark: #FBBF24;
+  --cl-fallback-dark: #FB923C;
   --cl-danger-light: #B91C1C;
   --cl-danger-dark: #F87171;
+  --cl-danger-fg-light: #FFFFFF;
+  --cl-danger-fg-dark: #000000;
+
+  --cl-carrier-etacer: #DC2626;
+  --cl-carrier-fluviales: #0284C7;
+  --cl-carrier-default: #52525B;
+  --cl-carrier-marker-etacer: #C8102E;
+  --cl-carrier-marker-fluviales: #00529B;
+  --cl-carrier-marker-default: #18181B;
+  --cl-route-casing: #0A0A0A;
+  --cl-marker-border: #FFFFFF;
+  --cl-terminal-inactive-bg: #27272A;
+  --cl-terminal-inactive-fg: #FAFAFA;
 
   --cl-bg: var(--cl-bg-light);
   --cl-surface: var(--cl-surface-light);
@@ -44,6 +57,7 @@
   --cl-live: var(--cl-live-light);
   --cl-fallback: var(--cl-fallback-light);
   --cl-danger: var(--cl-danger-light);
+  --cl-danger-fg: var(--cl-danger-fg-light);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -61,6 +75,7 @@
     --cl-live: var(--cl-live-dark);
     --cl-fallback: var(--cl-fallback-dark);
     --cl-danger: var(--cl-danger-dark);
+    --cl-danger-fg: var(--cl-danger-fg-dark);
   }
 }
 
@@ -79,6 +94,7 @@
   --cl-live: var(--cl-live-dark);
   --cl-fallback: var(--cl-fallback-dark);
   --cl-danger: var(--cl-danger-dark);
+  --cl-danger-fg: var(--cl-danger-fg-dark);
 }
 
 :root:has(> head > meta[name="color-scheme"][content="light"]) {
@@ -100,6 +116,7 @@
     --cl-live: light-dark(var(--cl-live-light), var(--cl-live-dark));
     --cl-fallback: light-dark(var(--cl-fallback-light), var(--cl-fallback-dark));
     --cl-danger: light-dark(var(--cl-danger-light), var(--cl-danger-dark));
+    --cl-danger-fg: light-dark(var(--cl-danger-fg-light), var(--cl-danger-fg-dark));
   }
 }
 
@@ -123,6 +140,20 @@ body {
     radial-gradient(90% 38% at 95% 100%, color-mix(in oklab, var(--cl-cyan) 11%, transparent) 0%, transparent 72%);
 }
 
+:root:has(> head > meta[name="color-scheme"][content="dark"]),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) body,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .cl-ambient-shell {
+  background-image: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) body,
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .cl-ambient-shell {
+    background-image: none;
+  }
+}
+
 .cl-header-band {
   background-image: linear-gradient(
     135deg,
@@ -139,6 +170,26 @@ body {
   );
 }
 
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .cl-header-band,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .cl-hero-surface {
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--cl-accent) 6%, var(--cl-surface)) 0%,
+    var(--cl-surface) 100%
+  );
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .cl-header-band,
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .cl-hero-surface {
+    background-image: linear-gradient(
+      145deg,
+      color-mix(in oklab, var(--cl-accent) 6%, var(--cl-surface)) 0%,
+      var(--cl-surface) 100%
+    );
+  }
+}
+
 * {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -148,6 +199,25 @@ body {
   display: none;
   width: 0;
   height: 0;
+}
+
+pre,
+[data-cl-scrollbar="thin"] {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--cl-border) 55%, transparent) transparent;
+}
+
+pre::-webkit-scrollbar,
+[data-cl-scrollbar="thin"]::-webkit-scrollbar {
+  display: block;
+  width: 6px;
+  height: 6px;
+}
+
+pre::-webkit-scrollbar-thumb,
+[data-cl-scrollbar="thin"]::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklab, var(--cl-border) 55%, transparent);
+  border-radius: 9999px;
 }
 
 .font-display {
@@ -262,11 +332,36 @@ dialog.cl-dialog[open]:where(:not([data-closing]))::backdrop {
   font-family: var(--font-jakarta), var(--font-sans);
 }
 
+.cl-leaflet-host .leaflet-control-zoom.leaflet-bar {
+  border: 1px solid color-mix(in oklab, var(--cl-border) 45%, transparent);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  box-shadow: none;
+}
+
 .cl-leaflet-host .leaflet-control-zoom.leaflet-bar a {
   width: 44px;
   height: 44px;
   line-height: 44px;
   font-size: 18px;
+  background-color: var(--cl-surface);
+  color: var(--cl-text);
+  border-bottom-color: color-mix(in oklab, var(--cl-border) 35%, transparent);
+}
+
+.cl-leaflet-host .leaflet-control-zoom.leaflet-bar a:hover,
+.cl-leaflet-host .leaflet-control-zoom.leaflet-bar a:focus-visible {
+  background-color: var(--cl-bg);
+  color: var(--cl-accent);
+}
+
+.cl-leaflet-host .leaflet-control-attribution {
+  background-color: color-mix(in oklab, var(--cl-surface) 88%, transparent);
+  color: var(--cl-muted);
+}
+
+.cl-leaflet-host .leaflet-control-attribution a {
+  color: var(--cl-text);
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) .cl-leaflet-host .leaflet-tile-pane {

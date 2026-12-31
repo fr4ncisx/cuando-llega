@@ -88,6 +88,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [createdPlaintext, setCreatedPlaintext] = useState<string | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
@@ -237,6 +238,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
       }
       setFieldErrors({});
       setRegisterStep(2);
+      setTimeout(() => document.getElementById("dev-organization")?.focus(), 0);
       return;
     }
 
@@ -371,6 +373,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
 
   const handleRevokeKey = async (id: string) => {
     setErrorMsg(null);
+    setStatusMsg(null);
     try {
       const res = await revokeDeveloperKey(id);
       if (!res.ok) {
@@ -378,6 +381,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
         setErrorMsg(localizeAuthError(payload?.error, "No se pudo revocar la API Key."));
         return;
       }
+      setStatusMsg("API Key revocada correctamente.");
       await loadSession();
     } catch {
       setErrorMsg("Error de red al revocar la API Key.");
@@ -386,6 +390,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
 
   const handleLogout = async () => {
     setErrorMsg(null);
+    setStatusMsg(null);
     setCreatedPlaintext(null);
     setChallengeStatus("idle");
     await logoutDeveloperAccount().catch(() => null);
@@ -402,25 +407,6 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
       setErrorMsg("No se pudo copiar al portapapeles.");
     }
   };
-
-  const registerClipboardGuard = useMemo(() => {
-    if (authTab !== "register") return {};
-    const prevent = (event: { preventDefault: () => void }) => {
-      event.preventDefault();
-    };
-    return {
-      onCopy: prevent,
-      onCut: prevent,
-      onPaste: prevent,
-      onDrop: prevent,
-      onBeforeInput: (event: FormEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const native = event.nativeEvent as InputEvent;
-        if (native.inputType === "insertFromPaste" || native.inputType === "insertFromDrop") {
-          event.preventDefault();
-        }
-      },
-    };
-  }, [authTab]);
 
   const createKeyBlocked = submitting || Boolean(developer?.suspendedAt) || activeKeyCount >= maxActiveKeys;
   let createKeyButtonText = "Generar nueva API Key";
@@ -463,7 +449,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             <Link
               href="/docs"
               aria-current={mode === "docs" ? "page" : undefined}
-              className={`inline-flex min-h-[36px] items-center rounded-lg px-3 text-xs font-bold transition-colors ${
+              className={`inline-flex min-h-[44px] items-center rounded-lg px-3 text-xs font-bold transition-colors ${
                 mode === "docs"
                   ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
                   : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
@@ -474,7 +460,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             <Link
               href="/"
               aria-current={mode === "portal" ? "page" : undefined}
-              className={`inline-flex min-h-[36px] items-center rounded-lg px-3 text-xs font-bold transition-colors ${
+              className={`inline-flex min-h-[44px] items-center rounded-lg px-3 text-xs font-bold transition-colors ${
                 mode === "portal"
                   ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
                   : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
@@ -503,7 +489,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
           onClick={() => {
             window.location.assign(returnHref);
           }}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--cl-muted)] transition-colors hover:text-[var(--cl-text)]"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-[var(--cl-muted)] transition-colors hover:text-[var(--cl-text)]"
         >
           <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
           <span>Volver</span>
@@ -532,7 +518,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                     type="button"
                     aria-current={selected ? "page" : undefined}
                     onClick={() => handleSelectGuideItem(item.id)}
-                    className={`flex min-h-[40px] w-full items-center rounded-lg px-2.5 text-left text-xs transition-colors ${
+                    className={`flex min-h-[44px] w-full items-center rounded-lg px-2.5 text-left text-xs transition-colors ${
                       selected
                         ? "bg-[var(--cl-accent)]/12 font-bold text-[var(--cl-accent)]"
                         : "font-medium text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
@@ -576,13 +562,8 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
           <div className="min-w-0">
             <DeveloperDocsSections
               activeEndpointSlug={activeEndpointSlug}
-              onSelectEndpoint={(slug) => {
-                setActiveEndpointSlug(slug);
-                setActiveSection("endpoint");
-              }}
               rateLimitPerMin={rateLimitPerMin}
               activeSection={activeSection === "api-key" ? "auth" : activeSection}
-              showConsoleAction
             />
           </div>
 
@@ -618,7 +599,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                     type="button"
                     aria-current={selected ? "page" : undefined}
                     onClick={() => handleSelectGuideItem(item.id)}
-                    className={`flex min-h-[40px] w-full items-center rounded-lg px-2.5 text-left text-xs transition-colors ${
+                    className={`flex min-h-[44px] w-full items-center rounded-lg px-2.5 text-left text-xs transition-colors ${
                       selected
                         ? "bg-[var(--cl-accent)]/12 font-bold text-[var(--cl-accent)]"
                         : "font-medium text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
@@ -643,14 +624,16 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                       setActiveEndpointSlug(ep.slug);
                       setActiveSection("endpoint");
                     }}
-                    className={`flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2.5 text-left font-mono text-xs transition-colors ${
+                    className={`flex min-h-[44px] w-full flex-col justify-center rounded-lg px-2.5 py-1.5 text-left transition-colors ${
                       selected
                         ? "bg-[var(--cl-accent)]/12 font-bold text-[var(--cl-accent)]"
-                        : "text-[var(--cl-text)] hover:bg-[var(--cl-bg)]"
+                        : "text-[var(--cl-muted)] hover:bg-[var(--cl-bg)] hover:text-[var(--cl-text)]"
                     }`}
                   >
-                    <span className="text-[10px] font-bold text-[var(--cl-muted)]">GET</span>
-                    <span className="truncate">{ep.slug}</span>
+                    <span className={`text-xs font-semibold ${selected ? "text-[var(--cl-accent)]" : "text-[var(--cl-text)]"}`}>
+                      {ENDPOINT_TITLES[ep.slug] ?? ep.slug}
+                    </span>
+                    <span className="font-mono text-[10px] text-[var(--cl-muted)]">GET {ep.path}</span>
                   </button>
                 );
               })}
@@ -679,6 +662,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                 createKeyBlocked={createKeyBlocked}
                 createKeyButtonText={createKeyButtonText}
                 fieldError={fieldErrors.newKeyName}
+                statusMessage={statusMsg}
                 onCopy={(text) => void handleCopy(text)}
                 onNewKeyNameChange={(value) => {
                   setNewKeyName(value);
@@ -690,13 +674,8 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
             ) : (
               <DeveloperDocsSections
                 activeEndpointSlug={activeEndpointSlug}
-                onSelectEndpoint={(slug) => {
-                  setActiveEndpointSlug(slug);
-                  setActiveSection("endpoint");
-                }}
                 rateLimitPerMin={rateLimitPerMin}
                 activeSection={activeSection}
-                showConsoleAction
               />
             )}
           </div>
@@ -785,19 +764,38 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                 ["login", "Iniciar sesión"],
                 ["register", "Crear cuenta"],
               ] as const
-            ).map(([tab, label]) => {
+            ).map(([tab, label], idx, arr) => {
               const selected = authTab === tab;
               return (
                 <button
                   key={tab}
+                  id={`dev-auth-tab-${tab}`}
                   type="button"
                   role="tab"
+                  tabIndex={selected ? 0 : -1}
                   aria-selected={selected}
+                  aria-controls="dev-auth-tabpanel"
                   onClick={() => {
                     setErrorMsg(null);
                     setFieldErrors({});
                     setAuthTab(tab);
                     if (tab === "register") setRegisterStep(1);
+                  }}
+                  onKeyDown={(event) => {
+                    let nextIdx = idx;
+                    if (event.key === "ArrowRight") nextIdx = (idx + 1) % arr.length;
+                    else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + arr.length) % arr.length;
+                    else if (event.key === "Home") nextIdx = 0;
+                    else if (event.key === "End") nextIdx = arr.length - 1;
+                    else return;
+                    event.preventDefault();
+                    const nextTab = arr[nextIdx]?.[0];
+                    if (!nextTab) return;
+                    setErrorMsg(null);
+                    setFieldErrors({});
+                    setAuthTab(nextTab);
+                    if (nextTab === "register") setRegisterStep(1);
+                    document.getElementById(`dev-auth-tab-${nextTab}`)?.focus();
                   }}
                   className={`min-h-[44px] rounded-lg px-3 text-xs font-bold transition-transform duration-150 active:scale-[0.98] ${
                     selected
@@ -846,10 +844,13 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
           ) : null}
 
           <m.form
+            id="dev-auth-tabpanel"
+            role="tabpanel"
+            aria-labelledby={`dev-auth-tab-${authTab}`}
             key={authTab === "register" ? `register-step-${registerStep}` : "login"}
-            initial={{ opacity: 0, y: 6 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             noValidate
             onSubmit={handleAuthSubmit}
             className="flex flex-col gap-3.5"
@@ -892,7 +893,6 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                           setDisplayName(e.target.value);
                           clearFieldError("displayName");
                         }}
-                        {...registerClipboardGuard}
                         className={`min-h-[44px] w-full rounded-xl border bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
                           fieldErrors.displayName ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
                         }`}
@@ -918,7 +918,6 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                           setEmail(e.target.value);
                           clearFieldError("email");
                         }}
-                        {...registerClipboardGuard}
                         className={`min-h-[44px] w-full rounded-xl border bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
                           fieldErrors.email ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
                         }`}
@@ -977,7 +976,6 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                           setPassword(e.target.value);
                           clearFieldError("password");
                         }}
-                        {...registerClipboardGuard}
                         className={`min-h-[44px] w-full rounded-xl border bg-[var(--cl-bg)] pl-3 pr-12 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
                           fieldErrors.password ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
                         }`}
@@ -1015,7 +1013,6 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                             setConfirmPassword(e.target.value);
                             clearFieldError("confirmPassword");
                           }}
-                          {...registerClipboardGuard}
                           className={`min-h-[44px] w-full rounded-xl border bg-[var(--cl-bg)] pl-3 pr-12 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
                             fieldErrors.confirmPassword ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
                           }`}
@@ -1057,7 +1054,15 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                           : "text-[var(--cl-muted)]"
                       }`}
                     >
-                      Mínimo 12 caracteres con mayúscula, minúscula, número y símbolo.
+                      {passwordChecks.slice(0, 4).every((r) => r.met)
+                        ? "Contraseña segura lista."
+                        : password.length === 0
+                          ? "Mínimo 12 caracteres con mayúscula, minúscula, número y símbolo."
+                          : `Falta: ${passwordChecks
+                              .slice(0, 4)
+                              .filter((r) => !r.met)
+                              .map((r) => r.label.toLowerCase())
+                              .join(", ")}.`}
                     </p>
                   </div>
                 ) : null}
@@ -1083,7 +1088,6 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                       setOrganization(e.target.value);
                       clearFieldError("organization");
                     }}
-                    {...registerClipboardGuard}
                     className={`min-h-[44px] rounded-xl border bg-[var(--cl-bg)] px-3 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
                       fieldErrors.organization ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
                     }`}
@@ -1097,7 +1101,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                       Motivo de uso
                       <RequiredMark />
                     </label>
-                    <span className="font-mono text-[11px] text-[var(--cl-muted)]">
+                    <span className="font-tabular font-mono text-[11px] text-[var(--cl-muted)]">
                       {intendedUse.trim().length}/240
                     </span>
                   </div>
@@ -1114,7 +1118,6 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                       setIntendedUse(e.target.value);
                       clearFieldError("intendedUse");
                     }}
-                    {...registerClipboardGuard}
                     className={`min-h-[64px] rounded-xl border bg-[var(--cl-bg)] px-3 py-2 text-sm text-[var(--cl-text)] placeholder:text-[var(--cl-muted)] ${
                       fieldErrors.intendedUse ? "border-[var(--cl-danger)]" : "border-[var(--cl-border)]"
                     }`}
@@ -1180,7 +1183,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                     <button
                       type="button"
                       onClick={() => void loadChallenge()}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--cl-border)] px-2.5 text-[11px] font-semibold text-[var(--cl-text)]"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--cl-border)] px-3 text-xs font-semibold text-[var(--cl-text)]"
                     >
                       <RefreshCw aria-hidden="true" className="h-3 w-3" />
                       <span>Reintentar</span>
@@ -1198,6 +1201,7 @@ export function DeveloperPortalClient({ mode = "portal" }: Readonly<{ mode?: "po
                     setErrorMsg(null);
                     setFieldErrors({});
                     setRegisterStep(1);
+                    setTimeout(() => document.getElementById("dev-name")?.focus(), 0);
                   }}
                   className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-bg)] px-4 text-xs font-bold text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
                 >
