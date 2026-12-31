@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
-import { isDevelopersHost } from "@/domain/developers-url";
+import { isDevelopersHost, resolveTrustedRequestHost } from "@/domain/developers-url";
 import { MotionProvider } from "@/presentation/components/MotionProvider";
 import "./globals.css";
 
@@ -27,7 +27,12 @@ const FOUC_GUARD_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const headerStore = await headers();
-  const rawHost = headerStore.get("x-forwarded-host") || headerStore.get("host");
+  const rawHost = resolveTrustedRequestHost(
+    headerStore.get("x-forwarded-host"),
+    headerStore.get("host"),
+    "localhost",
+    [process.env.NEXT_PUBLIC_APP_URL, process.env.CORS_ALLOWED_ORIGIN],
+  );
   const nonce = headerStore.get("x-nonce") ?? undefined;
   const surfaceHeader = headerStore.get("x-cl-surface");
   const isDevelopersSurface = surfaceHeader === "developers" || isDevelopersHost(rawHost);

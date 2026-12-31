@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { buildDevelopersOrigin, buildPassengerOrigin, isDevelopersHost } from "@/domain/developers-url";
+import {
+  buildDevelopersOrigin,
+  buildPassengerOrigin,
+  isDevelopersHost,
+  resolveTrustedProtocol,
+  resolveTrustedRequestHost,
+} from "@/domain/developers-url";
 
 const PASSENGER_ONLY_PREFIXES = ["/schedules", "/map", "/alerts", "/info", "/privacy", "/report", "/admin"];
 
@@ -49,10 +55,13 @@ export function proxy(req: NextRequest) {
   const nonce = generateCspNonce();
   const cspHeader = buildContentSecurityPolicy(nonce);
 
-  const rawHost = req.headers.get("x-forwarded-host") || req.headers.get("host") || req.nextUrl.host;
-  const protocol = req.headers.get("x-forwarded-proto")
-    ? `${req.headers.get("x-forwarded-proto")}:`
-    : req.nextUrl.protocol;
+  const rawHost = resolveTrustedRequestHost(
+    req.headers.get("x-forwarded-host"),
+    req.headers.get("host"),
+    req.nextUrl.host,
+    [process.env.NEXT_PUBLIC_APP_URL, process.env.CORS_ALLOWED_ORIGIN],
+  );
+  const protocol = resolveTrustedProtocol(req.headers.get("x-forwarded-proto"), req.nextUrl.protocol);
 
   if (isDevelopersHost(rawHost)) {
     if (PASSENGER_ONLY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
@@ -61,6 +70,7 @@ export function proxy(req: NextRequest) {
     }
 
     const requestHeaders = new Headers(req.headers);
+    requestHeaders.delete("x-cl-surface");
     requestHeaders.set("x-cl-surface", "developers");
     requestHeaders.set("x-nonce", nonce);
     requestHeaders.set("content-security-policy", cspHeader);
@@ -91,6 +101,7 @@ export function proxy(req: NextRequest) {
   }
 
   const requestHeaders = new Headers(req.headers);
+  requestHeaders.delete("x-cl-surface");
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     requestHeaders.set("x-cl-surface", "admin");
   }

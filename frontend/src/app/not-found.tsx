@@ -1,11 +1,16 @@
 import { BookOpen, Home, KeyRound } from "lucide-react";
 import { headers } from "next/headers";
-import { isDevelopersHost } from "@/domain/developers-url";
+import { isDevelopersHost, resolveTrustedRequestHost } from "@/domain/developers-url";
 import { StatusErrorView } from "@/presentation/components/StatusErrorView";
 
 export default async function NotFound() {
   const headerStore = await headers();
-  const rawHost = headerStore.get("x-forwarded-host") || headerStore.get("host");
+  const rawHost = resolveTrustedRequestHost(
+    headerStore.get("x-forwarded-host"),
+    headerStore.get("host"),
+    "localhost",
+    [process.env.NEXT_PUBLIC_APP_URL, process.env.CORS_ALLOWED_ORIGIN],
+  );
   const isDevelopers =
     headerStore.get("x-cl-surface") === "developers" || isDevelopersHost(rawHost);
 

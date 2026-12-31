@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveTrustedRequestHost } from "@/domain/developers-url";
 
 const MAX_BFF_BODY_BYTES = 64 * 1024;
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -31,13 +32,12 @@ export function pickAllowedSearchParams(
 }
 
 function isSameOriginMutation(req: NextRequest): boolean {
-  const expectedHost = (
-    req.headers.get("x-forwarded-host") ||
-    req.headers.get("host") ||
-    req.nextUrl.host
-  )
-    .trim()
-    .toLowerCase();
+  const expectedHost = resolveTrustedRequestHost(
+    req.headers.get("x-forwarded-host"),
+    req.headers.get("host"),
+    req.nextUrl.host,
+    [process.env.NEXT_PUBLIC_APP_URL, process.env.CORS_ALLOWED_ORIGIN],
+  );
   if (!expectedHost) return false;
 
   const originHeader = req.headers.get("origin");

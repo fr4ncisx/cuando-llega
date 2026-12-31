@@ -31,6 +31,23 @@ describe("BFF proxy OWASP security controls", () => {
     expect(res.status).toBe(403);
   });
 
+  test("rejects cross-origin mutating requests with forged x-forwarded-host", async () => {
+    const req = new NextRequest("http://localhost:3000/api/developer/keys", {
+      method: "POST",
+      headers: {
+        host: "localhost:3000",
+        "x-forwarded-host": "evil.example",
+        origin: "https://evil.example",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ name: "Test" }),
+    });
+    const res = await proxyJson(req, "http://127.0.0.1:8082/v1/developer/keys", {
+      forwardCookies: true,
+    });
+    expect(res.status).toBe(403);
+  });
+
   test("rejects oversized BFF payloads with 413 before forwarding", async () => {
     const oversized = "a".repeat(65 * 1024);
     const req = new NextRequest("http://localhost:3000/api/telemetry", {
