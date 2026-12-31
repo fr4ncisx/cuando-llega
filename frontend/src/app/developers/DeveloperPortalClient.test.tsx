@@ -90,6 +90,7 @@ describe("DeveloperPortalClient login and key management", () => {
 
     const revokeButtons = screen.getAllByRole("button", { name: /Revocar/i });
     await user.click(revokeButtons[0]!);
+    await user.click(screen.getByRole("button", { name: /Confirmar revocación/i }));
     await waitFor(() => expect(revokedKeyId).toBe("key-1"));
   });
 });

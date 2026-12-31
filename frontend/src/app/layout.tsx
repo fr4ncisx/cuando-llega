@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
-import { isDevelopersHost } from "@/domain/developers-url";
+import { isDevelopersHost, resolveTrustedRequestHost } from "@/domain/developers-url";
 import { MotionProvider } from "@/presentation/components/MotionProvider";
 import "./globals.css";
 
@@ -27,10 +27,21 @@ const FOUC_GUARD_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const headerStore = await headers();
-  const rawHost = headerStore.get("x-forwarded-host") || headerStore.get("host");
+  const rawHost = resolveTrustedRequestHost(
+    headerStore.get("x-forwarded-host"),
+    headerStore.get("host"),
+    "localhost",
+    [process.env.NEXT_PUBLIC_APP_URL, process.env.CORS_ALLOWED_ORIGIN],
+  );
   const nonce = headerStore.get("x-nonce") ?? undefined;
-  const isDevelopersSurface =
-    headerStore.get("x-cl-surface") === "developers" || isDevelopersHost(rawHost);
+  const surfaceHeader = headerStore.get("x-cl-surface");
+  const isDevelopersSurface = surfaceHeader === "developers" || isDevelopersHost(rawHost);
+  const isAdminSurface = surfaceHeader === "admin";
+  const shellClassName = isDevelopersSurface
+    ? "cl-ambient-shell min-h-dvh w-full text-[var(--cl-text)]"
+    : isAdminSurface
+      ? "cl-ambient-shell mx-auto flex min-h-dvh w-full max-w-4xl flex-col text-[var(--cl-text)]"
+      : "cl-ambient-shell mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-x-clip overflow-y-clip min-[480px]:border-x border-[color:var(--cl-accent)]/25";
 
   return (
     <html lang="es" className={plusJakarta.variable} suppressHydrationWarning>
@@ -39,13 +50,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: FOUC_GUARD_SCRIPT }} />
       </head>
       <body className="antialiased">
-        <div
-          className={
-            isDevelopersSurface
-              ? "cl-ambient-shell min-h-dvh w-full text-[var(--cl-text)]"
-              : "cl-ambient-shell mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-x-clip overflow-y-clip border-x border-[color:var(--cl-accent)]/25"
-          }
-        >
+        <div className={shellClassName}>
           <MotionProvider>{children}</MotionProvider>
         </div>
       </body>

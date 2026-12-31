@@ -13,7 +13,7 @@ export function ConsentPromptDialog({ open, onChoice }: ConsentPromptDialogProps
       open={open}
       dismissible={false}
       title="¿Querés ayudar a mejorar los horarios?"
-      description="Si aceptás, anotamos sin identificarte qué terminal consultaste y a qué hora. Así detectamos cuándo viaja más gente. Nunca pedimos tu nombre ni tu ubicación."
+      description="Si aceptás, anotamos sin identificarte qué terminal consultaste y a qué hora. Así detectamos cuándo viaja más gente. Nunca pedimos tu nombre ni tu ubicación. Podés cambiar tu elección en cualquier momento desde Más > Privacidad."
       onClose={() => onChoice("rejected")}
       footer={
         <div className="grid grid-cols-2 gap-3">

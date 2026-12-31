@@ -12,8 +12,8 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "var(--cl-bg, #09090B)",
-          color: "var(--cl-text, #FAFAFA)",
+          backgroundColor: "var(--cl-bg, #000000)",
+          color: "var(--cl-text, #F8FAFC)",
           fontFamily: "system-ui, sans-serif",
           padding: "1.5rem",
         }}
@@ -27,9 +27,9 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
               width: "52px",
               height: "52px",
               borderRadius: "16px",
-              border: "1px solid var(--cl-border, #65656F)",
+              border: "1px solid var(--cl-border, #64748B)",
               marginBottom: "1rem",
-              color: "var(--cl-accent, #F4F4F5)",
+              color: "var(--cl-accent, #FBBF24)",
             }}
           >
             <AlertTriangle aria-hidden="true" size={26} />
@@ -37,7 +37,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
           <h1 style={{ fontSize: "1.25rem", fontWeight: 700, margin: "0 0 0.5rem" }}>
             Tuvimos un problema inesperado
           </h1>
-          <p style={{ fontSize: "0.875rem", color: "var(--cl-muted, #A1A1AA)", margin: "0 0 1.25rem" }}>
+          <p style={{ fontSize: "0.875rem", color: "var(--cl-muted, #94A3B8)", margin: "0 0 1.25rem" }}>
             Volvé a intentarlo para seguir viendo los horarios entre Santa Fe y Paraná.
           </p>
           <button
@@ -59,8 +59,8 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
               cursor: "pointer",
               fontWeight: 700,
               fontSize: "0.875rem",
-              backgroundColor: "var(--cl-accent, #F4F4F5)",
-              color: "var(--cl-accent-fg, #09090B)",
+              backgroundColor: "var(--cl-accent, #FBBF24)",
+              color: "var(--cl-accent-fg, #000000)",
             }}
           >
             <RefreshCw aria-hidden="true" size={16} />

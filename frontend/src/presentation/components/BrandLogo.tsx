@@ -61,7 +61,7 @@ export function BrandLogo({ className = "h-8 w-8" }: { className?: string }) {
         cx={24.5}
         cy={7.5}
         r={2.75}
-        fill="#10B981"
+        fill="var(--cl-live)"
         stroke="var(--cl-accent)"
         strokeWidth={1.2}
       />

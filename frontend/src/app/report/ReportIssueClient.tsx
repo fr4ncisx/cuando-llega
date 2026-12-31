@@ -3,7 +3,7 @@
 import { ArrowLeft, CheckCircle2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import {
   APP_VERSION,
   type BugReportCategory,
@@ -33,6 +33,13 @@ export function ReportIssueClient() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [descriptionError, setDescriptionError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<BugReportReceipt | null>(null);
+  const receiptHeadingRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    if (receipt) {
+      receiptHeadingRef.current?.focus();
+    }
+  }, [receipt]);
 
   useEffect(() => {
     let active = true;
@@ -104,7 +111,7 @@ export function ReportIssueClient() {
 
   return (
     <main className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 pb-6 pt-3">
-      <header className="cl-header-band flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-[var(--cl-accent)]/25 px-3 py-2.5">
+      <header className="cl-header-band flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-[var(--cl-accent)]/25 px-3.5 py-2.5">
         <button
           type="button"
           onClick={() => {
@@ -116,7 +123,7 @@ export function ReportIssueClient() {
           }}
           aria-label="Volver atrás"
           title="Volver atrás"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--cl-border)]/70 bg-[var(--cl-surface)] text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--cl-border)]/35 bg-[var(--cl-surface)] text-[var(--cl-text)] hover:border-[var(--cl-accent)]"
         >
           <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.1} />
         </button>
@@ -138,11 +145,14 @@ export function ReportIssueClient() {
       {receipt ? (
         <section
           aria-label="Confirmación de reporte enviado"
+          aria-live="polite"
           className="flex flex-col gap-4 rounded-2xl border border-[var(--cl-border)]/50 bg-[var(--cl-surface)] p-5"
         >
           <div className="flex items-center gap-2.5 text-[var(--cl-live)]">
             <CheckCircle2 aria-hidden="true" className="h-5 w-5 shrink-0" />
-            <h2 className="text-base font-bold text-[var(--cl-text)]">Reporte enviado</h2>
+            <h2 ref={receiptHeadingRef} tabIndex={-1} className="text-base font-bold text-[var(--cl-text)] focus:outline-none">
+              Reporte enviado
+            </h2>
           </div>
           <p className="text-sm leading-relaxed text-[var(--cl-muted)]">
             Recibimos tu aviso con todos los datos técnicos de {receipt.appVersion} adjuntos automáticamente.
@@ -193,15 +203,32 @@ export function ReportIssueClient() {
               ¿Dónde ocurrió el problema? <span className="text-[var(--cl-accent)]">*</span>
             </legend>
             <div role="radiogroup" aria-label="Categoría del problema" className="flex flex-wrap gap-2 pt-1">
-              {REPORT_CATEGORIES.map((item) => {
+              {REPORT_CATEGORIES.map((item, idx) => {
                 const selected = category === item.value;
                 return (
                   <button
                     key={item.value}
+                    id={`report-category-${item.value}`}
                     type="button"
                     role="radio"
+                    tabIndex={selected ? 0 : -1}
                     aria-checked={selected}
                     onClick={() => setCategory(item.value)}
+                    onKeyDown={(event) => {
+                      let nextIdx = idx;
+                      if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                        nextIdx = (idx + 1) % REPORT_CATEGORIES.length;
+                      } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                        nextIdx = (idx - 1 + REPORT_CATEGORIES.length) % REPORT_CATEGORIES.length;
+                      } else {
+                        return;
+                      }
+                      event.preventDefault();
+                      const next = REPORT_CATEGORIES[nextIdx];
+                      if (!next) return;
+                      setCategory(next.value);
+                      document.getElementById(`report-category-${next.value}`)?.focus();
+                    }}
                     className={`min-h-[44px] rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
                       selected
                         ? "border-[var(--cl-accent)] bg-[var(--cl-accent)] text-[var(--cl-accent-fg)]"
@@ -220,7 +247,7 @@ export function ReportIssueClient() {
               <label htmlFor="report-description" className="text-xs font-semibold text-[var(--cl-text)]">
                 Contanos brevemente qué pasó <span className="text-[var(--cl-accent)]">*</span>
               </label>
-              <span className="font-mono text-[11px] text-[var(--cl-muted)]">{trimmedLen}/500</span>
+              <span className="font-tabular font-mono text-[11px] text-[var(--cl-muted)]">{trimmedLen}/500</span>
             </div>
             <textarea
               id="report-description"

@@ -144,6 +144,7 @@ describe("AdminTelemetryClient authenticated dashboard", () => {
     render(<AdminTelemetryClient initialPeaks={initialPeaks} initialAbuse={initialAbuse} />);
 
     await user.click(screen.getByRole("button", { name: "Rehabilitar cuenta" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar rehabilitación" }));
     await waitFor(() => expect(unsuspendedId).toBe("dev-1"));
     await waitFor(() => expect(overviewCalls).toBe(1));
 
@@ -151,6 +152,7 @@ describe("AdminTelemetryClient authenticated dashboard", () => {
     const { unmount } = render(<AdminTelemetryClient initialPeaks={initialPeaks} initialAbuse={initialAbuse} />);
     const revokeButtons = screen.getAllByRole("button", { name: "Revocar bloqueo" });
     await user2.click(revokeButtons[0]!);
+    await user2.click(screen.getByRole("button", { name: "Confirmar revocación" }));
     await waitFor(() => expect(revokedBanId).toBe("ban-1"));
     await waitFor(() => expect(overviewCalls).toBe(2));
     unmount();

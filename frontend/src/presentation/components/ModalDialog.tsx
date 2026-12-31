@@ -25,6 +25,7 @@ export function ModalDialog({
   footer,
 }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const openRef = useRef(open);
   const titleId = useId();
@@ -38,10 +39,17 @@ export function ModalDialog({
     if (!dialog) return;
 
     if (open && !dialog.open) {
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
       dialog.showModal();
     } else if (!open && dialog.open) {
       dialog.returnValue = "";
       dialog.close();
+      const prev = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (prev && prev.isConnected) {
+        prev.focus();
+      }
     }
   }, [open]);
 

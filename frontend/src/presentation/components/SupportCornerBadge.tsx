@@ -51,7 +51,7 @@ export function SupportCornerBadge({ variant = "corner" }: SupportCornerBadgePro
 
   return (
     <span
-      title={clientHash ? `${APP_VERSION} ${clientHash}` : APP_VERSION}
+      title={APP_VERSION}
       className="shrink-0 font-mono text-[10px] font-medium text-[var(--cl-muted)]"
     >
       {APP_VERSION}

@@ -14,6 +14,12 @@ const SNIPPET_LANGS: ReadonlyArray<readonly [SnippetLang, string]> = [
   ["python", "Python"],
 ];
 
+const CONSOLE_ENDPOINT_LABELS: Record<string, string> = {
+  arrivals: "Arribos",
+  alerts: "Avisos",
+  corridor: "Corredor",
+};
+
 export function DeveloperConsoleSidebar({
   activeEndpointSlug,
   onSelectEndpoint,
@@ -63,25 +69,42 @@ export function DeveloperConsoleSidebar({
           </span>
         </div>
         <div role="tablist" aria-label="Endpoint para probar" className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--cl-bg)] p-1">
-          {PUBLIC_ENDPOINTS.map((ep) => {
+          {PUBLIC_ENDPOINTS.map((ep, idx) => {
             const selected = ep.slug === activeEndpoint.slug;
             return (
               <button
                 key={ep.slug}
+                id={`console-ep-tab-${ep.slug}`}
                 type="button"
                 role="tab"
+                tabIndex={selected ? 0 : -1}
                 aria-selected={selected}
+                aria-controls="console-tryit-panel"
                 onClick={() => {
                   setQuery("");
                   onSelectEndpoint(ep.slug);
                 }}
-                className={`min-h-[44px] rounded-lg px-2 text-xs font-bold capitalize transition-transform duration-150 active:scale-[0.98] ${
+                onKeyDown={(event) => {
+                  let nextIdx = idx;
+                  if (event.key === "ArrowRight") nextIdx = (idx + 1) % PUBLIC_ENDPOINTS.length;
+                  else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + PUBLIC_ENDPOINTS.length) % PUBLIC_ENDPOINTS.length;
+                  else if (event.key === "Home") nextIdx = 0;
+                  else if (event.key === "End") nextIdx = PUBLIC_ENDPOINTS.length - 1;
+                  else return;
+                  event.preventDefault();
+                  const nextEp = PUBLIC_ENDPOINTS[nextIdx];
+                  if (!nextEp) return;
+                  setQuery("");
+                  onSelectEndpoint(nextEp.slug);
+                  document.getElementById(`console-ep-tab-${nextEp.slug}`)?.focus();
+                }}
+                className={`min-h-[44px] rounded-lg px-2 text-xs font-bold transition-transform duration-150 active:scale-[0.98] ${
                   selected
                     ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)] shadow-xs"
                     : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
                 }`}
               >
-                {ep.slug}
+                {CONSOLE_ENDPOINT_LABELS[ep.slug] ?? ep.slug}
               </button>
             );
           })}
@@ -117,34 +140,55 @@ export function DeveloperConsoleSidebar({
 
       <div className="flex flex-col gap-2">
         <div role="tablist" aria-label="Lenguaje del ejemplo" className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--cl-bg)] p-1">
-          {SNIPPET_LANGS.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={lang === value}
-              onClick={() => setLang(value)}
-              className={`min-h-[44px] rounded-lg px-2 text-xs font-bold transition-all duration-200 ease-out ${
-                lang === value
-                  ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)] shadow-xs"
-                  : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+          {SNIPPET_LANGS.map(([value, label], idx) => {
+            const selected = lang === value;
+            return (
+              <button
+                key={value}
+                id={`console-lang-tab-${value}`}
+                type="button"
+                role="tab"
+                tabIndex={selected ? 0 : -1}
+                aria-selected={selected}
+                aria-controls="console-snippet-panel"
+                onClick={() => setLang(value)}
+                onKeyDown={(event) => {
+                  let nextIdx = idx;
+                  if (event.key === "ArrowRight") nextIdx = (idx + 1) % SNIPPET_LANGS.length;
+                  else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + SNIPPET_LANGS.length) % SNIPPET_LANGS.length;
+                  else if (event.key === "Home") nextIdx = 0;
+                  else if (event.key === "End") nextIdx = SNIPPET_LANGS.length - 1;
+                  else return;
+                  event.preventDefault();
+                  const nextLang = SNIPPET_LANGS[nextIdx]?.[0];
+                  if (!nextLang) return;
+                  setLang(nextLang);
+                  document.getElementById(`console-lang-tab-${nextLang}`)?.focus();
+                }}
+                className={`min-h-[44px] rounded-lg px-2 text-xs font-bold ${
+                  selected
+                    ? "bg-[var(--cl-accent)] text-[var(--cl-accent-fg)] shadow-xs"
+                    : "text-[var(--cl-muted)] hover:text-[var(--cl-text)]"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
-        <m.pre
-          key={`${lang}-${activeEndpoint.slug}`}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.18 }}
-          tabIndex={0}
-          aria-label={`Ejemplo ${lang}`}
-          className="max-h-40 overflow-auto rounded-lg border border-[var(--cl-border)]/50 bg-[var(--cl-bg)] p-2.5 font-mono text-[11px] leading-relaxed text-[var(--cl-text)]"
-        >
-          <code>{snippet}</code>
-        </m.pre>
+        <div id="console-snippet-panel" role="tabpanel" aria-labelledby={`console-lang-tab-${lang}`}>
+          <m.pre
+            key={`${lang}-${activeEndpoint.slug}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.18 }}
+            tabIndex={0}
+            aria-label={`Ejemplo ${lang}`}
+            className="max-h-40 overflow-auto rounded-lg border border-[var(--cl-border)]/50 bg-[var(--cl-bg)] p-2.5 font-mono text-[11px] leading-relaxed text-[var(--cl-text)]"
+          >
+            <code>{snippet}</code>
+          </m.pre>
+        </div>
         <button
           type="button"
           onClick={() => void handleCopySnippet()}
@@ -155,13 +199,15 @@ export function DeveloperConsoleSidebar({
         </button>
       </div>
 
-      <TryItPanel
-        key={activeEndpoint.path}
-        path={activeEndpoint.path}
-        parameters={activeEndpoint.operation.parameters}
-        apiKey={apiKey}
-        onQueryChange={setQuery}
-      />
+      <div id="console-tryit-panel" role="tabpanel" aria-labelledby={`console-ep-tab-${activeEndpoint.slug}`}>
+        <TryItPanel
+          key={activeEndpoint.path}
+          path={activeEndpoint.path}
+          parameters={activeEndpoint.operation.parameters}
+          apiKey={apiKey}
+          onQueryChange={setQuery}
+        />
+      </div>
     </aside>
   );
 }
